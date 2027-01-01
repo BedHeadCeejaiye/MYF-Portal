@@ -106,7 +106,7 @@ html {{ scroll-behavior: smooth; }}
 .welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #ee2044; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
 .verse {{ background: #08235f; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
 .verse span {{ display: block; margin-top: 12px; font-size: 14px; font-style: normal; font-weight: 700; letter-spacing: 2px; }}
-[data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ max-width: 900px; margin: 0 auto; padding: 32px 16px; }}
+[data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
 [data-testid="stFormSubmitButton"] button {{ width: 100%; background: #ee2044; color: #ffffff; border: none; border-radius: 999px; }}
 .footer {{ background: #08235f; color: #ffffff; text-align: center; padding: 40px 20px; }}
