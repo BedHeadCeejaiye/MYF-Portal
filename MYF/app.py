@@ -96,24 +96,27 @@ theme_picture = IMAGES / "theme.jpg"
 if theme_picture.exists():
     theme_data = base64.b64encode(theme_picture.read_bytes()).decode()
     theme_html = (
-        '<div class="theme" id="theme"><div class="label">OUR 2027 THEME</div>'
-        f'<img src="data:image/jpeg;base64,{theme_data}" alt="Jesus IRL"></div>'
+        '<div class="theme" id="theme">'
+        f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL"></div>'
     )
+
+# Follow the viewer's light or dark mode
+dark = st.context.theme.type == "dark"
+nav_bg = "#241a12" if dark else "#ffffff"
+text_color = "#f3e6d3" if dark else "#4a2f1b"
 
 st.markdown(
     f"""
 <style>
 html {{ scroll-behavior: smooth; }}
 .block-container {{ max-width: 100%; padding: 3.5rem 0 0 0; }}
-.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: #ffffff; border-bottom: 3px solid #8a5a36; }}
-.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: #4a2f1b; }}
-.brand img {{ width: 48px; height: 48px; }}
-.nav a {{ color: #4a2f1b !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
-.stApp {{ background: #f7efe6; }}
-.theme {{ background: #ddc9a8; text-align: center; padding: 48px 16px; }}
-.theme .label {{ color: #4a2f1b; font-weight: 800; letter-spacing: 4px; margin-bottom: 20px; }}
-.theme img {{ width: 100%; max-width: 520px; border-radius: 16px; }}
-.welcome, .welcome .big {{ color: #4a2f1b; }}
+.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #8a5a36; }}
+.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: {text_color}; }}
+.brand img {{ width: 48px; height: 48px; border-radius: 50%; background: #ffffff; }}
+.nav a {{ color: {text_color} !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
+.theme {{ text-align: center; padding: 24px 16px 40px; }}
+.theme img {{ width: 100%; max-width: 360px; border-radius: 16px; }}
+.welcome, .welcome .big {{ color: {text_color}; }}
 .banner {{ display: block; width: 100%; max-height: 500px; object-fit: contain; background: #4a2f1b; }}
 .welcome {{ text-align: center; padding: 56px 20px; }}
 .welcome .big {{ font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.2; }}
@@ -134,7 +137,6 @@ html {{ scroll-behavior: smooth; }}
 <div class="big">Hello, Kabataang Metodista!</div>
 <a href="#join" target="_self">Register or check in</a>
 </div>
-{theme_html}
 <div class="verse" id="verse">“{verse}”<span>{reference}</span></div>
 <div id="join"></div>
 """,
@@ -488,6 +490,8 @@ if admin_password:
     else:
         st.sidebar.error("Wrong Password")
 
+if theme_html:
+    st.markdown(theme_html, unsafe_allow_html=True)
 st.markdown(
     '<div class="footer"><b>Taytay Methodist Church</b><br>See you at fellowship!</div>',
     unsafe_allow_html=True,
