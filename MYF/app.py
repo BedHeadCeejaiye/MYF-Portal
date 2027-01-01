@@ -101,7 +101,8 @@ if theme_picture.exists():
     )
 
 # Follow the viewer's light or dark mode
-dark = st.context.theme.type == "dark"
+theme = getattr(st.context, "theme", None)  # missing on older Streamlit
+dark = getattr(theme, "type", None) == "dark"
 nav_bg = "#241a12" if dark else "#ffffff"
 text_color = "#f3e6d3" if dark else "#4a2f1b"
 
