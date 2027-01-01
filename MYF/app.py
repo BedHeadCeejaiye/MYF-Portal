@@ -100,7 +100,7 @@ html {{ scroll-behavior: smooth; }}
 .brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: #08235f; }}
 .brand img {{ width: 48px; height: 48px; }}
 .nav a {{ color: #08235f !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
-.banner {{ display: block; width: 100%; }}
+.banner {{ display: block; width: 100%; max-height: 420px; object-fit: contain; background: #08235f; }}
 .welcome {{ text-align: center; padding: 56px 20px; }}
 .welcome .big {{ font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.2; }}
 .welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #ee2044; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
