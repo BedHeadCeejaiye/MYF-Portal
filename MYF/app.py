@@ -117,7 +117,7 @@ html {{ scroll-behavior: smooth; }}
 </div>
 <div id="home">{photo_html}</div>
 <div class="welcome">
-<div class="big">Welcome to the family, Kabataan!</div>
+<div class="big">Hello Kabataan!</div>
 <a href="#join" target="_self">Register or check in</a>
 </div>
 <div class="verse" id="verse">“{verse}”<span>{reference}</span></div>
