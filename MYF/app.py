@@ -100,11 +100,10 @@ if theme_picture.exists():
         f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL"></div>'
     )
 
-# Follow the viewer's light or dark mode
-theme = getattr(st.context, "theme", None)  # missing on older Streamlit
-dark = getattr(theme, "type", None) == "dark"
-nav_bg = "#241a12" if dark else "#ffffff"
-text_color = "#f3e6d3" if dark else "#4a2f1b"
+# Dark mode switch in the side panel
+dark = st.sidebar.toggle("Dark mode", key="dark_mode")
+nav_bg = "#1c1c1e" if dark else "#ffffff"
+text_color = "#eeeeee" if dark else "#4a2f1b"
 
 st.markdown(
     f"""
@@ -143,6 +142,30 @@ html {{ scroll-behavior: smooth; }}
 """,
     unsafe_allow_html=True,
 )
+
+# Extra styling while dark mode is on
+if dark:
+    st.markdown(
+        """
+<style>
+.stApp, [data-testid="stHeader"] { background: #121212; color: #eeeeee; }
+[data-testid="stSidebar"] { background: #1c1c1e; }
+.stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp [data-testid="stWidgetLabel"] p,
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] p, button[data-baseweb="tab"] p { color: #eeeeee; }
+[data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"],
+[data-baseweb="select"] > div, [data-testid="stFileUploaderDropzone"],
+[data-baseweb="popover"] ul, [data-baseweb="calendar"] { background: #262628 !important; color: #eeeeee !important; }
+.stApp input, .stApp textarea { color: #eeeeee !important; -webkit-text-fill-color: #eeeeee; }
+.stApp input::placeholder, .stApp textarea::placeholder { color: #9a9a9a; -webkit-text-fill-color: #9a9a9a; }
+[data-baseweb="popover"] li, [data-testid="stFileUploaderDropzone"] * { color: #eeeeee !important; }
+[data-testid="stFileUploaderDropzone"] button { background: #333336; }
+[data-testid="stForm"] { border-color: #333336; }
+.verse, .footer { background: #1c1c1e; }
+.banner { background: #121212; }
+</style>
+""",
+        unsafe_allow_html=True,
+    )
 
 # All other pictures in the folder appear as a gallery, 3 per row
 gallery = sorted(
