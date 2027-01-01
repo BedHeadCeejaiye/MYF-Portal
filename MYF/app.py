@@ -100,35 +100,34 @@ if theme_picture.exists():
         f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL"></div>'
     )
 
-# Dark mode switch in the side panel
-dark = st.sidebar.toggle("Dark mode", key="dark_mode")
-nav_bg = "#1c1c1e" if dark else "#ffffff"
-text_color = "#eeeeee" if dark else "#111111"
+# Follow the viewer's light or dark mode
+theme = getattr(st.context, "theme", None)  # missing on older Streamlit
+dark = getattr(theme, "type", None) == "dark"
+nav_bg = "#241a12" if dark else "#ffffff"
+text_color = "#f3e6d3" if dark else "#4a2f1b"
 
 st.markdown(
     f"""
 <style>
 html {{ scroll-behavior: smooth; }}
 .block-container {{ max-width: 100%; padding: 3.5rem 0 0 0; }}
-.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #111111; }}
+.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #8a5a36; }}
 .brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: {text_color}; }}
 .brand img {{ width: 48px; height: 48px; border-radius: 50%; background: #ffffff; }}
 .nav a {{ color: {text_color} !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
 .theme {{ text-align: center; padding: 24px 16px 40px; }}
 .theme img {{ width: 100%; max-width: 360px; border-radius: 16px; }}
 .welcome, .welcome .big {{ color: {text_color}; }}
-.banner {{ display: block; width: 100%; max-height: 500px; object-fit: contain; background: #111111; }}
+.banner {{ display: block; width: 100%; max-height: 500px; object-fit: contain; background: #4a2f1b; }}
 .welcome {{ text-align: center; padding: 56px 20px; }}
 .welcome .big {{ font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.2; }}
-.welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #111111; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
-.verse {{ background: #111111; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
+.welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #8a5a36; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
+.verse {{ background: #4a2f1b; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
 .verse span {{ display: block; margin-top: 12px; font-size: 14px; font-style: normal; font-weight: 700; letter-spacing: 2px; }}
 [data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
-[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #111111; color: #ffffff; border: none; border-radius: 999px; }}
-[data-testid="stFormSubmitButton"] button p, .stButton button p, .stDownloadButton button p {{ color: inherit !important; }}
-.stButton button, .stDownloadButton button {{ background: #111111; color: #ffffff; border: none; border-radius: 999px; }}
-.footer {{ background: #111111; color: #ffffff; text-align: center; padding: 40px 20px; }}
+[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #8a5a36; color: #ffffff; border: none; border-radius: 999px; }}
+.footer {{ background: #4a2f1b; color: #ffffff; text-align: center; padding: 40px 20px; }}
 </style>
 <div class="nav">
 <div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
@@ -144,35 +143,6 @@ html {{ scroll-behavior: smooth; }}
 """,
     unsafe_allow_html=True,
 )
-
-# Extra styling while dark mode is on
-if dark:
-    st.markdown(
-        """
-<style>
-.stApp, [data-testid="stHeader"] { background: #121212; color: #eeeeee; }
-[data-testid="stSidebar"] { background: #1c1c1e; }
-.stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp [data-testid="stWidgetLabel"] p,
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] p, button[data-baseweb="tab"] p { color: #eeeeee; }
-[data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"],
-[data-baseweb="select"] > div, [data-testid="stFileUploaderDropzone"],
-[data-baseweb="popover"] ul, [data-baseweb="calendar"] { background: #262628 !important; color: #eeeeee !important; }
-.stApp input, .stApp textarea { color: #eeeeee !important; -webkit-text-fill-color: #eeeeee; }
-.stApp input::placeholder, .stApp textarea::placeholder { color: #9a9a9a; -webkit-text-fill-color: #9a9a9a; }
-[data-baseweb="popover"] li, [data-testid="stFileUploaderDropzone"] * { color: #eeeeee !important; }
-[data-testid="stFileUploaderDropzone"] button { background: #333336; }
-[data-testid="stForm"] { border-color: #333336; }
-.verse, .footer { background: #1c1c1e; }
-.banner { background: #121212; }
-.nav { border-bottom-color: #333333 !important; }
-[data-testid="stFormSubmitButton"] button, .stButton button, .stDownloadButton button, .welcome a { background: #ffffff !important; color: #111111 !important; }
-[data-testid="stFormSubmitButton"] button p { color: #111111 !important; }
-button[data-baseweb="tab"][aria-selected="true"] p { color: #ffffff; }
-[data-baseweb="tab-highlight"] { background: #ffffff; }
-</style>
-""",
-        unsafe_allow_html=True,
-    )
 
 # All other pictures in the folder appear as a gallery, 3 per row
 gallery = sorted(
