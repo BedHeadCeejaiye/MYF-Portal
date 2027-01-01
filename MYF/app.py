@@ -91,35 +91,50 @@ if LOGO.exists():
     logo_data = base64.b64encode(LOGO.read_bytes()).decode()
     logo_html = f'<img class="logo" src="data:image/png;base64,{logo_data}" alt="Church logo">'
 
+theme_html = ""
+theme_picture = IMAGES / "theme.jpg"
+if theme_picture.exists():
+    theme_data = base64.b64encode(theme_picture.read_bytes()).decode()
+    theme_html = (
+        '<div class="theme" id="theme"><div class="label">OUR 2027 THEME</div>'
+        f'<img src="data:image/jpeg;base64,{theme_data}" alt="Jesus IRL"></div>'
+    )
+
 st.markdown(
     f"""
 <style>
 html {{ scroll-behavior: smooth; }}
 .block-container {{ max-width: 100%; padding: 3.5rem 0 0 0; }}
-.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: #ffffff; border-bottom: 3px solid #ee2044; }}
-.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: #08235f; }}
+.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: #ffffff; border-bottom: 3px solid #8a5a36; }}
+.brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: #4a2f1b; }}
 .brand img {{ width: 48px; height: 48px; }}
-.nav a {{ color: #08235f !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
-.banner {{ display: block; width: 100%; max-height: 500px; object-fit: contain; background: #08235f; }}
+.nav a {{ color: #4a2f1b !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
+.stApp {{ background: #f7efe6; }}
+.theme {{ background: #ddc9a8; text-align: center; padding: 48px 16px; }}
+.theme .label {{ color: #4a2f1b; font-weight: 800; letter-spacing: 4px; margin-bottom: 20px; }}
+.theme img {{ width: 100%; max-width: 520px; border-radius: 16px; }}
+.welcome, .welcome .big {{ color: #4a2f1b; }}
+.banner {{ display: block; width: 100%; max-height: 500px; object-fit: contain; background: #4a2f1b; }}
 .welcome {{ text-align: center; padding: 56px 20px; }}
 .welcome .big {{ font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.2; }}
-.welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #ee2044; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
-.verse {{ background: #08235f; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
+.welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #8a5a36; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
+.verse {{ background: #4a2f1b; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
 .verse span {{ display: block; margin-top: 12px; font-size: 14px; font-style: normal; font-weight: 700; letter-spacing: 2px; }}
 [data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
-[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #ee2044; color: #ffffff; border: none; border-radius: 999px; }}
-.footer {{ background: #08235f; color: #ffffff; text-align: center; padding: 40px 20px; }}
+[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #8a5a36; color: #ffffff; border: none; border-radius: 999px; }}
+.footer {{ background: #4a2f1b; color: #ffffff; text-align: center; padding: 40px 20px; }}
 </style>
 <div class="nav">
 <div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
-<div><a href="#home" target="_self">Home</a><a href="#verse" target="_self">Verse</a><a href="#join" target="_self">Join</a></div>
+<div><a href="#home" target="_self">Home</a><a href="#theme" target="_self">Theme</a><a href="#verse" target="_self">Verse</a><a href="#join" target="_self">Join</a></div>
 </div>
 <div id="home">{photo_html}</div>
 <div class="welcome">
-<div class="big">Hello Kabataan!</div>
+<div class="big">Hello, Kabataang Metodista!</div>
 <a href="#join" target="_self">Register or check in</a>
 </div>
+{theme_html}
 <div class="verse" id="verse">“{verse}”<span>{reference}</span></div>
 <div id="join"></div>
 """,
@@ -129,7 +144,7 @@ html {{ scroll-behavior: smooth; }}
 # All other pictures in the folder appear as a gallery, 3 per row
 gallery = sorted(
     p for p in IMAGES.glob("*")
-    if p.suffix.lower() in {".jpg", ".jpeg", ".png"} and p.name not in {"banner.jpg", "logo.png"}
+    if p.suffix.lower() in {".jpg", ".jpeg", ".png"} and p.name not in {"banner.jpg", "logo.png", "theme.jpg"}
 )
 with st.container(key="gallery"):
     for start in range(0, len(gallery), 3):
