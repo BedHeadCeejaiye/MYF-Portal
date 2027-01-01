@@ -109,7 +109,7 @@ tab_register, tab_attendance = st.tabs(
 )
 
 def show_registration():
-    st.subheader("✝ Registration Form")
+    st.subheader("Registration Form")
 
     with st.form("registration_form", clear_on_submit=True):
         col1, col2 = st.columns(2)
@@ -270,11 +270,11 @@ def show_attendance():
                     res_data = send_to_sheet(payload)
                     if res_data.get("status") == "duplicate":
                         st.warning(
-                            f"⚠ **{att_name}** has already checked in for **{att_date_str}**!"
+                            f"**{att_name}** has already checked in for **{att_date_str}**!"
                         )
                     else:
                         st.success(
-                            f"✅ Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
+                            f"Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
                         )
                 except Exception:
                     st.error(SAVE_ERROR)
@@ -421,7 +421,7 @@ with tab_attendance:
 st.markdown('<div class="footer">See you at fellowship!</div>', unsafe_allow_html=True)
 
 # Admin Panel
-st.sidebar.title("🔐 Admin Panel")
+st.sidebar.title("Admin Panel")
 admin_password = st.sidebar.text_input(
     "Enter Password:", type="password", key="final_sidebar_admin_password"
 )
