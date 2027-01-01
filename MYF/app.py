@@ -8,7 +8,12 @@ import pandas as pd
 import streamlit as st
 
 # Web Page Configuration
-st.set_page_config(page_title="Taytay Methodist Church", layout="wide")
+LOGO = Path(__file__).with_name("images") / "logo.png"
+st.set_page_config(
+    page_title="Taytay Methodist Church",
+    page_icon=str(LOGO) if LOGO.exists() else None,
+    layout="wide",
+)
 
 PH_TIME = ZoneInfo("Asia/Manila")
 
@@ -71,31 +76,41 @@ VERSES = [
 ]
 verse, reference = VERSES[today_ph().toordinal() % len(VERSES)]
 
-# Put a photo named hero.jpg beside app.py to use it as the banner background
-photo = Path(__file__).with_name("hero.jpg")
-background = "linear-gradient(135deg, #0b1f3a, #17508f)"
+# Pictures go in the "images" folder beside app.py
+IMAGES = Path(__file__).with_name("images")
+
+# images/hero.jpg becomes the banner background
+photo = IMAGES / "hero.jpg"
+background = "linear-gradient(135deg, #08235f, #123a8c)"
 if photo.exists():
     encoded = base64.b64encode(photo.read_bytes()).decode()
     background = (
-        "linear-gradient(rgba(11,31,58,.65), rgba(11,31,58,.75)), "
+        "linear-gradient(rgba(8,35,95,.65), rgba(8,35,95,.75)), "
         f"url(data:image/jpeg;base64,{encoded}) center/cover"
     )
+
+logo_html = ""
+if LOGO.exists():
+    logo_data = base64.b64encode(LOGO.read_bytes()).decode()
+    logo_html = f'<img class="logo" src="data:image/png;base64,{logo_data}" alt="Church logo">'
 
 st.markdown(
     f"""
 <style>
 .hero {{ background: {background}; border-radius: 16px; padding: 56px 24px; text-align: center; }}
 .hero, .hero * {{ color: #ffffff; }}
+.hero .logo {{ width: 130px; height: 130px; border-radius: 50%; background: #ffffff; padding: 6px; margin-bottom: 16px; }}
 .hero .small {{ font-size: 13px; letter-spacing: 3px; text-transform: uppercase; }}
 .hero .big {{ font-size: clamp(32px, 7vw, 48px); font-weight: 800; line-height: 1.15; margin-top: 10px; }}
 .verse {{ text-align: center; padding: 28px 12px; font-size: 20px; font-style: italic; }}
 .verse span {{ display: block; margin-top: 8px; font-size: 14px; font-style: normal; font-weight: 700; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
-[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #17508f; color: #ffffff; border: none; border-radius: 999px; }}
+[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #ee2044; color: #ffffff; border: none; border-radius: 999px; }}
 .footer {{ text-align: center; font-size: 13px; opacity: .7; padding-top: 24px; }}
 .block-container {{ max-width: 900px; }}
 </style>
 <div class="hero">
+  {logo_html}
   <div class="small">Taytay Methodist Church</div>
   <div class="big">Welcome to the family, Kabataan!</div>
 </div>
@@ -103,6 +118,15 @@ st.markdown(
 """,
     unsafe_allow_html=True,
 )
+
+# All other pictures in the folder appear as a gallery, 3 per row
+gallery = sorted(
+    p for p in IMAGES.glob("*")
+    if p.suffix.lower() in {".jpg", ".jpeg", ".png"} and p.name not in {"hero.jpg", "logo.png"}
+)
+for start in range(0, len(gallery), 3):
+    for column, picture in zip(st.columns(3), gallery[start:start + 3]):
+        column.image(str(picture))
 
 tab_register, tab_attendance = st.tabs(
     ["Registration Form", "Attendance Check-In"]
