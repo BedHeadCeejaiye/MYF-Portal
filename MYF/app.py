@@ -2,6 +2,7 @@ from datetime import date, datetime
 import base64
 import json
 from pathlib import Path
+import re
 import urllib.request
 from zoneinfo import ZoneInfo
 import pandas as pd
@@ -30,7 +31,7 @@ def send_to_sheet(payload):
     """Send data to the Apps Script. Raises an error if the save is not confirmed."""
     req = urllib.request.Request(
         st.secrets["SCRIPT_URL"],
-        data=json.dumps(payload).encode("utf-8"),
+        data=json.dumps({**payload, "key": st.secrets["API_KEY"]}).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=30) as response:
@@ -47,10 +48,77 @@ SAVE_ERROR = (
 )
 
 
-def get_clean_url(url_string):
-    if "/edit" in url_string:
-        return url_string.split("/edit")[0] + "/export?format=csv"
-    return url_string
+def read_sheet(tab="members"):
+    """Read a tab through the Apps Script, so the Sheet can stay private."""
+    rows = send_to_sheet({"action": "read", "tab": tab})["rows"]
+    return pd.DataFrame(rows[1:], columns=rows[0])
+
+
+def clean_text(value):
+    """Trim extra spaces and stop Sheets from treating input as a formula."""
+    return " ".join(value.split()).lstrip("=+@ ")
+
+
+def name_key(value):
+    return " ".join(str(value).split()).casefold()
+
+
+def find_members(name):
+    """Registered rows with this name. Returns None if the sheet cannot be read."""
+    try:
+        df = read_sheet()
+        return df[df["Full Name"].map(name_key) == name_key(name)]
+    except Exception:
+        return None
+
+
+def same_date(text, day):
+    parsed = pd.to_datetime(text, errors="coerce")
+    return pd.notna(parsed) and parsed.date() == day
+
+
+def fix_contact(value):
+    digits = re.sub(r"\D", "", re.sub(r"\.0$", "", value))
+    if len(digits) == 10 and digits.startswith("9"):
+        digits = "0" + digits
+    if len(digits) == 11:
+        return f"{digits[:4]}-{digits[4:7]}-{digits[7:]}"
+    return value
+
+
+def age_on(birthday, today):
+    return today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day))
+
+
+def photo_url(url):
+    """Turn a Google Drive page link into a link that displays as a picture."""
+    match = re.search(r"drive\.google\.com/.*?(?:/d/|[?&]id=)([A-Za-z0-9_-]+)", url)
+    return f"https://drive.google.com/thumbnail?id={match.group(1)}&sz=w700" if match else url
+
+
+def attendance_long(df):
+    """One row per check-in: Full Name, Church, Date, Time."""
+    names = {c.strip().casefold(): c for c in df.columns}
+    name_col, church_col = names.get("full name"), names.get("church")
+    rows = []
+    for _, row in df.iterrows():
+        for col in df.columns:
+            if col in (name_col, church_col, names.get("row no.")):
+                continue
+            value = str(row[col]).strip()
+            if not value:
+                continue
+            when = pd.to_datetime(value, errors="coerce")
+            ok = pd.notna(when)
+            rows.append({
+                "Full Name": row.get(name_col, ""),
+                "Church": row.get(church_col, ""),
+                "Date": when.date() if ok else None,
+                "Time": when.strftime("%I:%M %p") if ok else value,
+            })
+    out = pd.DataFrame(rows, columns=["Full Name", "Church", "Date", "Time"])
+    return out.sort_values("Date", ascending=False, na_position="last", ignore_index=True)
+
 
 # Shared Church List
 CHURCHES_LIST = [
@@ -181,14 +249,21 @@ tab_register, tab_attendance = st.tabs(
 def show_registration():
     st.subheader("Registration Form")
 
-    with st.form("registration_form", clear_on_submit=True):
+    if "reg_done" in st.session_state:
+        st.success(st.session_state.pop("reg_done"))
+    # A new number after each successful save gives an empty form
+    n = st.session_state.setdefault("reg_n", 0)
+    saved_name = None
+
+    with st.form(f"registration_form_{n}"):
         col1, col2 = st.columns(2)
 
         with col1:
-            full_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
+            full_name = st.text_input("Full Name:", key=f"name_{n}", placeholder="e.g., John Doe")
             birthday = st.date_input(
                 "Birthday:",
-                value=date(2000, 1, 1),
+                key=f"bday_{n}",
+                value=None,
                 min_value=date(1900, 1, 1),
                 max_value=today_ph(),
                 format="MM/DD/YYYY",
@@ -198,40 +273,43 @@ def show_registration():
                 "Gender:",
                 ["Male", "Female", "Other"],
                 index=None,
-                placeholder="Select Gender",
+                placeholder="Select Gender", key=f"gender_{n}",
             )
             membership_status = st.selectbox(
                 "Membership Status:",
                 ["Active Member", "First-Time Visitor"],
                 index=None,
-                placeholder="Select Status",
+                placeholder="Select Status", key=f"status_{n}",
             )
             church = st.selectbox(
                 "Church:",
                 CHURCHES_LIST,
                 index=None,
-                placeholder="Select Church",
+                placeholder="Select Church", key=f"church_{n}",
             )
 
-            profile_image = st.file_uploader("Upload Profile Picture:", type=["jpg", "jpeg", "png"])
+            profile_image = st.file_uploader("Upload Profile Picture:", key=f"photo_{n}", type=["jpg", "jpeg", "png"])
 
         with col2:
             parent_name = st.text_input(
-                "Parent's / Guardian's Name:", placeholder="e.g., Mary Doe"
+                "Parent's / Guardian's Name:", key=f"parent_{n}", placeholder="e.g., Mary Doe"
             )
             fb_profile = st.text_input(
                 "Facebook Profile Link or Name:",
+                key=f"fb_{n}",
                 placeholder="e.g., facebook.com/johndoe",
             )
 
             contact_number = st.text_input(
                 "Contact Number:",
+                key=f"contact_{n}",
                 placeholder="09123456789",
                 max_chars=11,
             )
 
             address = st.text_area(
                 "Complete Address:",
+                key=f"address_{n}",
                 height=100,
                 placeholder="e.g., 123 Street Name, Barangay, City",
             )
@@ -241,8 +319,13 @@ def show_registration():
         if submit_button:
             clean_contact = "".join(filter(str.isdigit, contact_number))
 
-            if full_name.strip() == "":
+            full_name = clean_text(full_name)
+            if full_name == "":
                 st.error("Please enter your **Full Name**.")
+            elif not birthday:
+                st.error("Please enter your **Birthday**.")
+            elif profile_image is not None and profile_image.size > 5 * 1024 * 1024:
+                st.error("Please choose a picture smaller than **5 MB**.")
             elif not gender:
                 st.error("Please select your **Gender**.")
             elif not membership_status:
@@ -261,13 +344,9 @@ def show_registration():
                 st.error("Please enter your **Complete Address**.")
             else:
                 today = today_ph()
-                computed_age = (
-                    today.year
-                    - birthday.year
-                    - ((today.month, today.day) < (birthday.month, birthday.day))
-                )
+                computed_age = age_on(birthday, today)
 
-                bday_str = birthday.strftime("%m/%d/%Y") if birthday else ""
+                bday_str = birthday.strftime("%m/%d/%Y")
                 current_now = now_ph().strftime("%m/%d/%Y %H:%M:%S")
 
                 formatted_contact = (
@@ -277,7 +356,7 @@ def show_registration():
                 image_base64 = ""
                 image_name = ""
                 if profile_image is not None:
-                    image_base64 = base64.b64encode(profile_image.read()).decode("utf-8")
+                    image_base64 = base64.b64encode(profile_image.getvalue()).decode("utf-8")
                     image_name = profile_image.name
 
                 payload = {
@@ -288,26 +367,39 @@ def show_registration():
                     "gender": gender,
                     "status": membership_status,
                     "church": church,
-                    "parentName": parent_name,
-                    "fbProfile": fb_profile,
+                    "parentName": clean_text(parent_name),
+                    "fbProfile": clean_text(fb_profile),
                     "contactNumber": formatted_contact,
-                    "address": address,
+                    "address": clean_text(address),
                     "registrationDate": current_now,
                     "imageBase64": image_base64,
                     "imageName": image_name,
                 }
 
-                try:
-                    send_to_sheet(payload)
-                    st.success(f"Successfully registered {full_name}!")
-                except Exception:
-                    st.error(SAVE_ERROR)
+                found = find_members(full_name)
+                if found is not None and any(
+                    same_date(v, birthday) for v in found.get("Birthday", [])
+                ):
+                    st.warning("This name and birthday are already registered.")
+                else:
+                    try:
+                        if send_to_sheet(payload).get("status") == "duplicate":
+                            st.warning("This name and birthday are already registered.")
+                        else:
+                            saved_name = full_name
+                    except Exception:
+                        st.error(SAVE_ERROR)
+
+    if saved_name:
+        st.session_state["reg_done"] = f"Successfully registered {saved_name}!"
+        st.session_state["reg_n"] += 1
+        st.rerun()
 
 
 def show_attendance():
     st.subheader("Attendance Check-In")
 
-    with st.form("attendance_form", clear_on_submit=True):
+    with st.form("attendance_form"):
         att_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
         att_church = st.selectbox(
             "Church:",
@@ -315,12 +407,13 @@ def show_attendance():
             index=None,
             placeholder="Select Church",
         )
-        att_date = st.date_input("Attendance Date:", value=today_ph(), format="MM/DD/YYYY")
+        att_date = st.date_input("Attendance Date:", value=today_ph(), max_value=today_ph(), format="MM/DD/YYYY")
 
         submit_attendance = st.form_submit_button("Check-In")
 
         if submit_attendance:
-            if att_name.strip() == "":
+            att_name = clean_text(att_name)
+            if att_name == "":
                 st.error("Please enter your **Full Name**.")
             elif not att_church:
                 st.error("Please select your **Church**.")
@@ -328,6 +421,13 @@ def show_attendance():
                 att_date_str = att_date.strftime("%m/%d/%Y")
                 current_time_str = now_ph().strftime("%H:%M:%S")
                 attendance_value = f"{att_date_str} {current_time_str}"
+
+                # Use the registered spelling so one person stays on one row
+                found = find_members(att_name)
+                if found is not None and not found.empty:
+                    att_name = found.iloc[0]["Full Name"]
+                elif found is not None:
+                    st.info("This name is not in the registration list yet. Please check the spelling or register.")
 
                 payload = {
                     "action": "attendance",
@@ -352,20 +452,20 @@ def show_attendance():
 
 def show_records():
     try:
-        raw_url = st.secrets["connections"]["gsheets"]["spreadsheet"]
-        csv_url = get_clean_url(raw_url)
-        df_clean = pd.read_csv(csv_url)
+        df_clean = read_sheet()
     except Exception:
-        df_clean = pd.DataFrame()
+        st.error("Could not read the Google Sheet. Check the Apps Script deployment and API key.")
+        return
 
     if not df_clean.empty:
         if "Contact Number" in df_clean.columns:
-            df_clean["Contact Number"] = (
-                df_clean["Contact Number"]
-                .astype(str)
-                .str.replace(r"\.0$", "", regex=True)
-                .str.replace("'", "", regex=False)
-            )
+            df_clean["Contact Number"] = df_clean["Contact Number"].map(fix_contact)
+        if "Birthday" in df_clean.columns:
+            # Age is worked out again so it does not go out of date
+            born = pd.to_datetime(df_clean["Birthday"], errors="coerce")
+            ages = [str(age_on(b, today_ph())) if pd.notna(b) else "" for b in born]
+            old = df_clean["Age"] if "Age" in df_clean.columns else [""] * len(ages)
+            df_clean["Age"] = [new or prev for new, prev in zip(ages, old)]
 
         if "Row No." not in df_clean.columns:
             df_clean.insert(0, "Row No.", range(1, 1 + len(df_clean)))
@@ -377,7 +477,7 @@ def show_records():
             with col_sel:
                 selected_member_name = st.selectbox(
                     "Search member name:",
-                    member_names,
+                    list(dict.fromkeys(member_names)),
                     index=None,
                     placeholder="Select a member..."
                 )
@@ -386,7 +486,9 @@ def show_records():
                 selected_row = df_clean[df_clean["Full Name"] == selected_member_name]
 
                 if not selected_row.empty:
-                    row_data = selected_row.iloc[0]
+                    if len(selected_row) > 1:
+                        st.warning(f"{len(selected_row)} records share this name. Showing the latest; check the Master List.")
+                    row_data = selected_row.iloc[-1]
 
                     st.write("")
                     col_img, col_info = st.columns([1, 2], gap="small")
@@ -394,7 +496,7 @@ def show_records():
                     with col_img:
                         img_url = row_data.get("Profile Picture", None)
                         if pd.notna(img_url) and str(img_url).startswith("http"):
-                            st.image(img_url, caption=f"{selected_member_name}", width=340)
+                            st.image(photo_url(str(img_url)), caption=f"{selected_member_name}", width=340)
                         else:
                             st.info("No profile picture uploaded.")
 
@@ -423,54 +525,29 @@ def show_records():
             mime="text/csv",
         )
     else:
-        st.info("The database is currently loading or empty.")
+        st.info("No members registered yet.")
 
 
 def show_attendance_logs():
     st.subheader("Attendance Logs")
     try:
-        raw_url = st.secrets["connections"]["gsheets"]["spreadsheet"]
-        base_csv_url = get_clean_url(raw_url)
-        attendance_csv_url = (
-            base_csv_url.split("export?format=csv")[0]
-            + "export?format=csv&gid=1206935683"
-        )
-        df_att = pd.read_csv(attendance_csv_url)
+        df_att = attendance_long(read_sheet("attendance"))
     except Exception:
-        df_att = pd.DataFrame()
+        st.error("Could not read the attendance tab. Check the Apps Script deployment and API key.")
+        return
 
     if not df_att.empty:
-        if "Row No." not in df_att.columns:
-            df_att.insert(0, "Row No.", range(1, 1 + len(df_att)))
-
-        new_columns = []
-        date_count = 0
-        for col in df_att.columns:
-            if col in ["Row No.", "Full name", "Full Name", "Church", "church"]:
-                new_columns.append(col)
-            else:
-                if date_count == 0:
-                    new_columns.append("Date")
-                else:
-                    new_columns.append(" " * date_count)
-                date_count += 1
-        df_att.columns = new_columns
-
         col_s2, _ = st.columns([1, 2])
         with col_s2:
             search_att = st.text_input(
                 "Search attendance by name:", value=""
             )
 
-        name_col = "Full name" if "Full name" in df_att.columns else ("Full Name" if "Full Name" in df_att.columns else df_att.columns[1])
-        if search_att and name_col in df_att.columns:
-            df_att = df_att[
-                df_att[name_col]
-                .astype(str)
-                .str.contains(search_att, case=False, na=False)
-            ]
+        if search_att:
+            df_att = df_att[df_att["Full Name"].str.contains(search_att.strip(), case=False, na=False, regex=False)]
 
-        st.dataframe(df_att, use_container_width=False)
+        st.caption(f"{len(df_att)} check-ins")
+        st.dataframe(df_att, hide_index=True, use_container_width=True)
         att_csv_data = df_att.to_csv(index=False).encode("utf-8")
         st.download_button(
             label="Download Attendance Logs as CSV",
