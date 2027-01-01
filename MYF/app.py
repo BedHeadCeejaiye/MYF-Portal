@@ -98,21 +98,18 @@ def photo_url(url):
 
 def attendance_long(df):
     """One row per check-in: Full Name, Church, Date, Time."""
-    names = {c.strip().casefold(): c for c in df.columns}
-    name_col, church_col = names.get("full name"), names.get("church")
     rows = []
-    for _, row in df.iterrows():
-        for col in df.columns:
-            if col in (name_col, church_col, names.get("row no.")):
-                continue
-            value = str(row[col]).strip()
+    # Columns are read by position (name, church, dates) because headers can be blank
+    for name, church, *values in df.itertuples(index=False, name=None):
+        for value in values:
+            value = str(value).strip()
             if not value:
                 continue
             when = pd.to_datetime(value, errors="coerce")
             ok = pd.notna(when)
             rows.append({
-                "Full Name": row.get(name_col, ""),
-                "Church": row.get(church_col, ""),
+                "Full Name": name,
+                "Church": church,
                 "Date": when.date() if ok else None,
                 "Time": when.strftime("%I:%M %p") if ok else value,
             })
@@ -450,6 +447,19 @@ def show_attendance():
                     st.error(SAVE_ERROR)
 
 
+def attendance_wide(df):
+    """One row per person, dates running left to right, oldest first."""
+    people = {}
+    for row in df.sort_values("Date", na_position="last").to_dict("records"):
+        person = people.setdefault(
+            name_key(row["Full Name"]), {"Full Name": row["Full Name"], "Church": row["Church"]}
+        )
+        stamp = f"{row['Date']:%b %d, %Y} {row['Time']}" if pd.notna(row["Date"]) else row["Time"]
+        person[f"Date {len(person) - 1}"] = stamp
+    out = pd.DataFrame(list(people.values())).fillna("")
+    return out.sort_values("Full Name", ignore_index=True) if people else out
+
+
 def show_records():
     try:
         df_clean = read_sheet()
@@ -537,16 +547,27 @@ def show_attendance_logs():
         return
 
     if not df_att.empty:
-        col_s2, _ = st.columns([1, 2])
-        with col_s2:
-            search_att = st.text_input(
-                "Search attendance by name:", value=""
+        col_name, col_date = st.columns(2)
+        with col_name:
+            search_att = st.text_input("Search by name:")
+        with col_date:
+            day = st.selectbox(
+                "Date:",
+                sorted(df_att["Date"].dropna().unique(), reverse=True),
+                index=None,
+                placeholder="All dates",
+                format_func=lambda d: d.strftime("%b %d, %Y"),
             )
 
         if search_att:
             df_att = df_att[df_att["Full Name"].str.contains(search_att.strip(), case=False, na=False, regex=False)]
+        if day:
+            # Show the full history of everyone who attended that day
+            present = df_att[df_att["Date"] == day]["Full Name"].map(name_key)
+            df_att = df_att[df_att["Full Name"].map(name_key).isin(present)]
 
-        st.caption(f"{len(df_att)} check-ins")
+        df_att = attendance_wide(df_att)
+        st.caption(f"{len(df_att)} people")
         st.dataframe(df_att, hide_index=True, use_container_width=True)
         att_csv_data = df_att.to_csv(index=False).encode("utf-8")
         st.download_button(
