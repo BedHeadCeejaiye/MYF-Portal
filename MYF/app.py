@@ -453,8 +453,8 @@ def show_attendance():
 def show_records():
     try:
         df_clean = read_sheet()
-    except Exception:
-        st.error("Could not read the Google Sheet. Check the Apps Script deployment and API key.")
+    except Exception as e:
+        st.error(f"Could not read the Google Sheet: {e!r}")
         return
 
     if not df_clean.empty:
@@ -532,8 +532,8 @@ def show_attendance_logs():
     st.subheader("Attendance Logs")
     try:
         df_att = attendance_long(read_sheet("attendance"))
-    except Exception:
-        st.error("Could not read the attendance tab. Check the Apps Script deployment and API key.")
+    except Exception as e:
+        st.error(f"Could not read the attendance tab: {e!r}")
         return
 
     if not df_att.empty:
