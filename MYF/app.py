@@ -101,7 +101,7 @@ if theme_picture.exists():
     )
 
 # Brown color scheme, the same in light and dark mode
-nav_bg = "#fffaf3"
+nav_bg = "#efe2cc"
 text_color = "#4a2c1a"
 
 st.markdown(
@@ -109,7 +109,7 @@ st.markdown(
 <style>
 html {{ scroll-behavior: smooth; }}
 .block-container {{ max-width: 100%; padding: 3.5rem 0 0 0; }}
-.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #a4592a; }}
+.nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #8c4820; }}
 .brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; color: {text_color}; }}
 .brand img {{ width: 48px; height: 48px; border-radius: 50%; background: #ffffff; }}
 .nav a {{ color: {text_color} !important; text-decoration: none !important; font-weight: 600; margin-left: 20px; }}
@@ -119,35 +119,35 @@ html {{ scroll-behavior: smooth; }}
 .banner {{ display: block; width: 100%; max-height: 500px; object-fit: contain; background: #4a2c1a; }}
 .welcome {{ text-align: center; padding: 56px 20px; }}
 .welcome .big {{ font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.2; }}
-.welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #a4592a; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
+.welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #8c4820; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
 .verse {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
 .verse span {{ display: block; margin-top: 12px; font-size: 14px; font-style: normal; font-weight: 700; letter-spacing: 2px; }}
 [data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
-[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #a4592a; color: #ffffff; border: none; border-radius: 999px; }}
+[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #8c4820; color: #ffffff; border: none; border-radius: 999px; }}
 .footer {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 40px 20px; }}
 /* Brown colors for the whole page, even without config.toml */
-.stApp, [data-testid="stHeader"] {{ background: #f8efe2; color: {text_color}; }}
-[data-testid="stSidebar"] {{ background: #ecdcc2; }}
+.stApp, [data-testid="stHeader"] {{ background: #e4d2b7; color: {text_color}; }}
+[data-testid="stSidebar"] {{ background: #d6bf9e; }}
 .stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp label p, [data-testid="stSidebar"] p {{ color: {text_color}; }}
 [data-testid="stTabs"] button p {{ color: {text_color}; }}
-[data-testid="stTabs"] button[aria-selected="true"] p {{ color: #a4592a; font-weight: 700; }}
-[data-baseweb="tab-highlight"] {{ background: #a4592a !important; }}
-.stApp [data-baseweb="input"], .stApp [data-baseweb="base-input"], .stApp [data-baseweb="textarea"], .stApp [data-baseweb="select"] > div, [data-testid="stFileUploaderDropzone"] {{ background: #ecdcc2; color: {text_color}; }}
+[data-testid="stTabs"] button[aria-selected="true"] p {{ color: #8c4820; font-weight: 700; }}
+[data-baseweb="tab-highlight"] {{ background: #8c4820 !important; }}
+.stApp [data-baseweb="input"], .stApp [data-baseweb="base-input"], .stApp [data-baseweb="textarea"], .stApp [data-baseweb="select"] > div, [data-testid="stFileUploaderDropzone"] {{ background: #d6bf9e; color: {text_color}; }}
 .stApp input, .stApp textarea {{ color: {text_color} !important; -webkit-text-fill-color: {text_color}; }}
-[data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background: #f8efe2; color: {text_color}; }}
+[data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background: #e4d2b7; color: {text_color}; }}
 [data-testid="stFileUploaderDropzone"] * {{ color: {text_color}; }}
-.stApp [data-testid="stFileUploaderDropzone"] button {{ background: #fffaf3; border-color: #a4592a; }}
+.stApp [data-testid="stFileUploaderDropzone"] button {{ background: #efe2cc; border-color: #8c4820; }}
 [data-testid="stTab"] p {{ color: {text_color}; }}
-[data-testid="stTab"][aria-selected="true"] p {{ color: #a4592a; font-weight: 700; }}
-.react-aria-SelectionIndicator {{ background: #a4592a !important; }}
-[data-testid="stTextInputRootElement"], [data-testid="stSelectbox"] [role="group"], [data-testid="stDateInput"] [role="group"], [data-testid="stTextArea"] textarea {{ background: #fffaf3 !important; border-color: #d6b48a !important; }}
-[data-testid="stForm"] {{ border-color: #d6b48a; }}
+[data-testid="stTab"][aria-selected="true"] p {{ color: #8c4820; font-weight: 700; }}
+.react-aria-SelectionIndicator {{ background: #8c4820 !important; }}
+[data-testid="stTextInputRootElement"], [data-testid="stSelectbox"] [role="group"], [data-testid="stDateInput"] [role="group"], [data-testid="stTextArea"] textarea {{ background: #efe2cc !important; border-color: #b39067 !important; }}
+[data-testid="stForm"] {{ border-color: #b39067; }}
 [data-testid="stFormSubmitButton"] button p {{ color: #ffffff !important; }}
 [data-testid="stDateInput"] [role="group"] * {{ background: transparent !important; color: {text_color} !important; -webkit-text-fill-color: {text_color}; }}
 [data-testid="stSelectbox"] svg, [data-testid="stTextInput"] button, [data-testid="stTextInput"] button span {{ color: {text_color} !important; }}
-[data-testid="stTextArea"] div, [data-testid="stFileUploaderDropzone"] {{ border-color: #d6b48a !important; }}
-[data-testid="stDateInput"] div:not([role="group"] *):not(label *), [data-testid="stDateInput"] button {{ background-color: #fffaf3 !important; border-color: #d6b48a !important; color: {text_color} !important; }}
+[data-testid="stTextArea"] div, [data-testid="stFileUploaderDropzone"] {{ border-color: #b39067 !important; }}
+[data-testid="stDateInput"] div:not([role="group"] *):not(label *), [data-testid="stDateInput"] button {{ background-color: #efe2cc !important; border-color: #b39067 !important; color: {text_color} !important; }}
 </style>
 <div class="nav">
 <div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
