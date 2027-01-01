@@ -1,6 +1,7 @@
 from datetime import date, datetime
 import base64
 import json
+from pathlib import Path
 import urllib.request
 from zoneinfo import ZoneInfo
 import pandas as pd
@@ -58,38 +59,50 @@ CHURCHES_LIST = [
     "O Mira Gratia Evangelical Brethren Church",
 ]
     
-# Daily Bible Verse Setup
-verses_list = [
-    (
-        '"The Lord is a stronghold for the oppressed, a stronghold in times of'
-        ' trouble." — Psalm 9:9'
-    ),
-    (
-        '"Trust in the Lord with all your heart, and do not lean on your own'
-        ' understanding." — Proverbs 3:5'
-    ),
-    '"I can do all things through him who strengthens me." — Philippians 4:13',
-    (
-        '"For God gave us a spirit not of fear but of power and love and'
-        ' self-control." — 2 Timothy 1:7'
-    ),
-    (
-        '"Be strong and courageous. Do not be frightened, and do not be'
-        ' dismayed." — Joshua 1:9'
-    ),
-    '"The Lord is my shepherd; I shall not want." — Psalm 23:1',
-    '"But seek first the kingdom of God and his righteousness." — Matthew 6:33',
+# Verse of the Day
+VERSES = [
+    ("The Lord is a stronghold for the oppressed, a stronghold in times of trouble.", "Psalm 9:9"),
+    ("Trust in the Lord with all your heart, and do not lean on your own understanding.", "Proverbs 3:5"),
+    ("I can do all things through him who strengthens me.", "Philippians 4:13"),
+    ("For God gave us a spirit not of fear but of power and love and self-control.", "2 Timothy 1:7"),
+    ("Be strong and courageous. Do not be frightened, and do not be dismayed.", "Joshua 1:9"),
+    ("The Lord is my shepherd; I shall not want.", "Psalm 23:1"),
+    ("But seek first the kingdom of God and his righteousness.", "Matthew 6:33"),
 ]
-today_index = today_ph().toordinal() % len(verses_list)
+verse, reference = VERSES[today_ph().toordinal() % len(VERSES)]
 
-# Verse Display Section
-st.subheader("📖 Verse of the Day")
-st.markdown(f"## **{verses_list[today_index]}**")
-st.write("---")
+# Put a photo named hero.jpg beside app.py to use it as the banner background
+photo = Path(__file__).with_name("hero.jpg")
+background = "linear-gradient(135deg, #0b1f3a, #17508f)"
+if photo.exists():
+    encoded = base64.b64encode(photo.read_bytes()).decode()
+    background = (
+        "linear-gradient(rgba(11,31,58,.65), rgba(11,31,58,.75)), "
+        f"url(data:image/jpeg;base64,{encoded}) center/cover"
+    )
 
-# Welcome Header Messages
-st.title("Hello, Kabataan!")
-st.write("---")
+st.markdown(
+    f"""
+<style>
+.hero {{ background: {background}; border-radius: 16px; padding: 56px 24px; text-align: center; }}
+.hero, .hero * {{ color: #ffffff; }}
+.hero .small {{ font-size: 13px; letter-spacing: 3px; text-transform: uppercase; }}
+.hero .big {{ font-size: clamp(32px, 7vw, 48px); font-weight: 800; line-height: 1.15; margin-top: 10px; }}
+.verse {{ text-align: center; padding: 28px 12px; font-size: 20px; font-style: italic; }}
+.verse span {{ display: block; margin-top: 8px; font-size: 14px; font-style: normal; font-weight: 700; }}
+[data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
+[data-testid="stFormSubmitButton"] button {{ width: 100%; background: #17508f; color: #ffffff; border: none; border-radius: 999px; }}
+.footer {{ text-align: center; font-size: 13px; opacity: .7; padding-top: 24px; }}
+.block-container {{ max-width: 900px; }}
+</style>
+<div class="hero">
+  <div class="small">Taytay Methodist Church</div>
+  <div class="big">Welcome to the family, Kabataan!</div>
+</div>
+<div class="verse">“{verse}”<span>{reference}</span></div>
+""",
+    unsafe_allow_html=True,
+)
 
 tab_register, tab_attendance = st.tabs(
     ["Registration Form", "Attendance Check-In"]
@@ -99,176 +112,172 @@ def show_registration():
     st.subheader("✝ Registration Form")
 
     with st.form("registration_form", clear_on_submit=True):
-        form_col, _ = st.columns([2, 1])
-        with form_col:
-            col1, col2 = st.columns(2)
+        col1, col2 = st.columns(2)
 
-            with col1:
-                full_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
-                birthday = st.date_input(
-                    "Birthday:",
-                    value=date(2000, 1, 1),
-                    min_value=date(1900, 1, 1),
-                    max_value=today_ph(),
-                    format="MM/DD/YYYY",
+        with col1:
+            full_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
+            birthday = st.date_input(
+                "Birthday:",
+                value=date(2000, 1, 1),
+                min_value=date(1900, 1, 1),
+                max_value=today_ph(),
+                format="MM/DD/YYYY",
+            )
+
+            gender = st.selectbox(
+                "Gender:",
+                ["Male", "Female", "Other"],
+                index=None,
+                placeholder="Select Gender",
+            )
+            membership_status = st.selectbox(
+                "Membership Status:",
+                ["Active Member", "First-Time Visitor"],
+                index=None,
+                placeholder="Select Status",
+            )
+            church = st.selectbox(
+                "Church:",
+                CHURCHES_LIST,
+                index=None,
+                placeholder="Select Church",
+            )
+
+            profile_image = st.file_uploader("Upload Profile Picture:", type=["jpg", "jpeg", "png"])
+
+        with col2:
+            parent_name = st.text_input(
+                "Parent's / Guardian's Name:", placeholder="e.g., Mary Doe"
+            )
+            fb_profile = st.text_input(
+                "Facebook Profile Link or Name:",
+                placeholder="e.g., facebook.com/johndoe",
+            )
+
+            contact_number = st.text_input(
+                "Contact Number:",
+                placeholder="09123456789",
+                max_chars=11,
+            )
+
+            address = st.text_area(
+                "Complete Address:",
+                height=100,
+                placeholder="e.g., 123 Street Name, Barangay, City",
+            )
+
+        submit_button = st.form_submit_button("Save Registration Details")
+
+        if submit_button:
+            clean_contact = "".join(filter(str.isdigit, contact_number))
+
+            if full_name.strip() == "":
+                st.error("Please enter your **Full Name**.")
+            elif not gender:
+                st.error("Please select your **Gender**.")
+            elif not membership_status:
+                st.error("Please select your **Membership Status**.")
+            elif not church:
+                st.error("Please select your **Church**.")
+            elif parent_name.strip() == "":
+                st.error("Please enter your **Parent's / Guardian's Name**.")
+            elif fb_profile.strip() == "":
+                st.error("Please enter your **Facebook Profile Link or Name**.")
+            elif not clean_contact.startswith("09") or len(clean_contact) != 11:
+                st.error(
+                    "Please enter a valid **Contact Number**"
+                )
+            elif address.strip() == "":
+                st.error("Please enter your **Complete Address**.")
+            else:
+                today = today_ph()
+                computed_age = (
+                    today.year
+                    - birthday.year
+                    - ((today.month, today.day) < (birthday.month, birthday.day))
                 )
 
-                gender = st.selectbox(
-                    "Gender:",
-                    ["Male", "Female", "Other"],
-                    index=None,
-                    placeholder="Select Gender",
-                )
-                membership_status = st.selectbox(
-                    "Membership Status:",
-                    ["Active Member", "First-Time Visitor"],
-                    index=None,
-                    placeholder="Select Status",
-                )
-                church = st.selectbox(
-                    "Church:",
-                    CHURCHES_LIST,
-                    index=None,
-                    placeholder="Select Church",
+                bday_str = birthday.strftime("%m/%d/%Y") if birthday else ""
+                current_now = now_ph().strftime("%m/%d/%Y %H:%M:%S")
+
+                formatted_contact = (
+                    f"'{clean_contact[:4]}-{clean_contact[4:7]}-{clean_contact[7:]}"
                 )
 
-                profile_image = st.file_uploader("Upload Profile Picture:", type=["jpg", "jpeg", "png"])
+                image_base64 = ""
+                image_name = ""
+                if profile_image is not None:
+                    image_base64 = base64.b64encode(profile_image.read()).decode("utf-8")
+                    image_name = profile_image.name
 
-            with col2:
-                parent_name = st.text_input(
-                    "Parent's / Guardian's Name:", placeholder="e.g., Mary Doe"
-                )
-                fb_profile = st.text_input(
-                    "Facebook Profile Link or Name:",
-                    placeholder="e.g., facebook.com/johndoe",
-                )
+                payload = {
+                    "action": "register",
+                    "fullName": full_name,
+                    "birthday": bday_str,
+                    "age": computed_age,
+                    "gender": gender,
+                    "status": membership_status,
+                    "church": church,
+                    "parentName": parent_name,
+                    "fbProfile": fb_profile,
+                    "contactNumber": formatted_contact,
+                    "address": address,
+                    "registrationDate": current_now,
+                    "imageBase64": image_base64,
+                    "imageName": image_name,
+                }
 
-                contact_number = st.text_input(
-                    "Contact Number:",
-                    placeholder="09123456789",
-                    max_chars=11,
-                )
-
-                address = st.text_area(
-                    "Complete Address:",
-                    height=100,
-                    placeholder="e.g., 123 Street Name, Barangay, City",
-                )
-
-            submit_button = st.form_submit_button("Save Registration Details")
-
-            if submit_button:
-                clean_contact = "".join(filter(str.isdigit, contact_number))
-
-                if full_name.strip() == "":
-                    st.error("Please enter your **Full Name**.")
-                elif not gender:
-                    st.error("Please select your **Gender**.")
-                elif not membership_status:
-                    st.error("Please select your **Membership Status**.")
-                elif not church:
-                    st.error("Please select your **Church**.")
-                elif parent_name.strip() == "":
-                    st.error("Please enter your **Parent's / Guardian's Name**.")
-                elif fb_profile.strip() == "":
-                    st.error("Please enter your **Facebook Profile Link or Name**.")
-                elif not clean_contact.startswith("09") or len(clean_contact) != 11:
-                    st.error(
-                        "Please enter a valid **Contact Number**"
-                    )
-                elif address.strip() == "":
-                    st.error("Please enter your **Complete Address**.")
-                else:
-                    today = today_ph()
-                    computed_age = (
-                        today.year
-                        - birthday.year
-                        - ((today.month, today.day) < (birthday.month, birthday.day))
-                    )
-
-                    bday_str = birthday.strftime("%m/%d/%Y") if birthday else ""
-                    current_now = now_ph().strftime("%m/%d/%Y %H:%M:%S")
-
-                    formatted_contact = (
-                        f"'{clean_contact[:4]}-{clean_contact[4:7]}-{clean_contact[7:]}"
-                    )
-
-                    image_base64 = ""
-                    image_name = ""
-                    if profile_image is not None:
-                        image_base64 = base64.b64encode(profile_image.read()).decode("utf-8")
-                        image_name = profile_image.name
-
-                    payload = {
-                        "action": "register",
-                        "fullName": full_name,
-                        "birthday": bday_str,
-                        "age": computed_age,
-                        "gender": gender,
-                        "status": membership_status,
-                        "church": church,
-                        "parentName": parent_name,
-                        "fbProfile": fb_profile,
-                        "contactNumber": formatted_contact,
-                        "address": address,
-                        "registrationDate": current_now,
-                        "imageBase64": image_base64,
-                        "imageName": image_name,
-                    }
-
-                    try:
-                        send_to_sheet(payload)
-                        st.success(f"Successfully registered {full_name}!")
-                    except Exception:
-                        st.error(SAVE_ERROR)
+                try:
+                    send_to_sheet(payload)
+                    st.success(f"Successfully registered {full_name}!")
+                except Exception:
+                    st.error(SAVE_ERROR)
 
 
 def show_attendance():
     st.subheader("Attendance Check-In")
 
     with st.form("attendance_form", clear_on_submit=True):
-        col_att, _ = st.columns([1, 2])
-        with col_att:
-            att_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
-            att_church = st.selectbox(
-                "Church:",
-                CHURCHES_LIST,
-                index=None,
-                placeholder="Select Church",
-            )
-            att_date = st.date_input("Attendance Date:", value=today_ph(), format="MM/DD/YYYY")
+        att_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
+        att_church = st.selectbox(
+            "Church:",
+            CHURCHES_LIST,
+            index=None,
+            placeholder="Select Church",
+        )
+        att_date = st.date_input("Attendance Date:", value=today_ph(), format="MM/DD/YYYY")
 
-            submit_attendance = st.form_submit_button("Check-In")
+        submit_attendance = st.form_submit_button("Check-In")
 
-            if submit_attendance:
-                if att_name.strip() == "":
-                    st.error("Please enter your **Full Name**.")
-                elif not att_church:
-                    st.error("Please select your **Church**.")
-                else:
-                    att_date_str = att_date.strftime("%m/%d/%Y")
-                    current_time_str = now_ph().strftime("%H:%M:%S")
-                    attendance_value = f"{att_date_str} {current_time_str}"
+        if submit_attendance:
+            if att_name.strip() == "":
+                st.error("Please enter your **Full Name**.")
+            elif not att_church:
+                st.error("Please select your **Church**.")
+            else:
+                att_date_str = att_date.strftime("%m/%d/%Y")
+                current_time_str = now_ph().strftime("%H:%M:%S")
+                attendance_value = f"{att_date_str} {current_time_str}"
 
-                    payload = {
-                        "action": "attendance",
-                        "fullName": att_name,
-                        "church": att_church,
-                        "attendanceDate": attendance_value,
-                    }
+                payload = {
+                    "action": "attendance",
+                    "fullName": att_name,
+                    "church": att_church,
+                    "attendanceDate": attendance_value,
+                }
 
-                    try:
-                        res_data = send_to_sheet(payload)
-                        if res_data.get("status") == "duplicate":
-                            st.warning(
-                                f"⚠ **{att_name}** has already checked in for **{att_date_str}**!"
-                            )
-                        else:
-                            st.success(
-                                f"✅ Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
-                            )
-                    except Exception:
-                        st.error(SAVE_ERROR)
+                try:
+                    res_data = send_to_sheet(payload)
+                    if res_data.get("status") == "duplicate":
+                        st.warning(
+                            f"⚠ **{att_name}** has already checked in for **{att_date_str}**!"
+                        )
+                    else:
+                        st.success(
+                            f"✅ Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
+                        )
+                except Exception:
+                    st.error(SAVE_ERROR)
 
 
 def show_records():
@@ -409,7 +418,7 @@ with tab_register:
 with tab_attendance:
     show_attendance()
 
-st.write("---")
+st.markdown('<div class="footer">See you at fellowship!</div>', unsafe_allow_html=True)
 
 # Admin Panel
 st.sidebar.title("🔐 Admin Panel")
