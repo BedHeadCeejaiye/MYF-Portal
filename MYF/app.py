@@ -2,11 +2,44 @@ from datetime import date, datetime
 import base64
 import json
 import urllib.request
+from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
 # Web Page Configuration
 st.set_page_config(page_title="Taytay Methodist Church", layout="wide")
+
+PH_TIME = ZoneInfo("Asia/Manila")
+
+
+def now_ph():
+    return datetime.now(PH_TIME)
+
+
+def today_ph():
+    return now_ph().date()
+
+
+def send_to_sheet(payload):
+    """Send data to the Apps Script. Raises an error if the save is not confirmed."""
+    req = urllib.request.Request(
+        st.secrets["SCRIPT_URL"],
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as response:
+        # A non-JSON reply (such as an error page) raises here
+        result = json.loads(response.read().decode("utf-8"))
+    if result.get("status") == "error":
+        raise RuntimeError(result.get("message", "The script reported an error."))
+    return result
+
+
+SAVE_ERROR = (
+    "We could not confirm that this was saved. "
+    "Please ask a leader to check the records before trying again."
+)
+
 
 def get_clean_url(url_string):
     if "/edit" in url_string:
@@ -47,7 +80,7 @@ verses_list = [
     '"The Lord is my shepherd; I shall not want." — Psalm 23:1',
     '"But seek first the kingdom of God and his righteousness." — Matthew 6:33',
 ]
-today_index = date.today().day % len(verses_list)
+today_index = today_ph().toordinal() % len(verses_list)
 
 # Verse Display Section
 st.subheader("📖 Verse of the Day")
@@ -62,9 +95,9 @@ tab_register, tab_attendance = st.tabs(
     ["Registration Form", "Attendance Check-In"]
 )
 
-with tab_register:
+def show_registration():
     st.subheader("✝ Registration Form")
-    
+
     with st.form("registration_form", clear_on_submit=True):
         form_col, _ = st.columns([2, 1])
         with form_col:
@@ -76,7 +109,7 @@ with tab_register:
                     "Birthday:",
                     value=date(2000, 1, 1),
                     min_value=date(1900, 1, 1),
-                    max_value=date.today(),
+                    max_value=today_ph(),
                     format="MM/DD/YYYY",
                 )
 
@@ -98,7 +131,7 @@ with tab_register:
                     index=None,
                     placeholder="Select Church",
                 )
-                
+
                 profile_image = st.file_uploader("Upload Profile Picture:", type=["jpg", "jpeg", "png"])
 
             with col2:
@@ -146,7 +179,7 @@ with tab_register:
                 elif address.strip() == "":
                     st.error("Please enter your **Complete Address**.")
                 else:
-                    today = date.today()
+                    today = today_ph()
                     computed_age = (
                         today.year
                         - birthday.year
@@ -154,7 +187,7 @@ with tab_register:
                     )
 
                     bday_str = birthday.strftime("%m/%d/%Y") if birthday else ""
-                    current_now = datetime.now().strftime("%m/%d/%Y %H:%M:%S")
+                    current_now = now_ph().strftime("%m/%d/%Y %H:%M:%S")
 
                     formatted_contact = (
                         f"'{clean_contact[:4]}-{clean_contact[4:7]}-{clean_contact[7:]}"
@@ -184,22 +217,13 @@ with tab_register:
                     }
 
                     try:
-                        script_url = st.secrets["SCRIPT_URL"]
-                        req = urllib.request.Request(
-                            script_url,
-                            data=json.dumps(payload).encode("utf-8"),
-                            headers={"Content-Type": "application/json"},
-                        )
-                        urllib.request.urlopen(req)
-                        st.success(
-                            f"Successfully registered {full_name} directly to the Cloud database!"
-                        )
-                    except Exception as e:
-                        st.error(
-                            "Details verified locally, but the online database link is pending setup."
-                        )
+                        send_to_sheet(payload)
+                        st.success(f"Successfully registered {full_name}!")
+                    except Exception:
+                        st.error(SAVE_ERROR)
 
-with tab_attendance:
+
+def show_attendance():
     st.subheader("Attendance Check-In")
 
     with st.form("attendance_form", clear_on_submit=True):
@@ -212,7 +236,7 @@ with tab_attendance:
                 index=None,
                 placeholder="Select Church",
             )
-            att_date = st.date_input("Attendance Date:", value=date.today(), format="MM/DD/YYYY")
+            att_date = st.date_input("Attendance Date:", value=today_ph(), format="MM/DD/YYYY")
 
             submit_attendance = st.form_submit_button("Check-In")
 
@@ -223,7 +247,7 @@ with tab_attendance:
                     st.error("Please select your **Church**.")
                 else:
                     att_date_str = att_date.strftime("%m/%d/%Y")
-                    current_time_str = datetime.now().strftime("%H:%M:%S")
+                    current_time_str = now_ph().strftime("%H:%M:%S")
                     attendance_value = f"{att_date_str} {current_time_str}"
 
                     payload = {
@@ -234,15 +258,7 @@ with tab_attendance:
                     }
 
                     try:
-                        script_url = st.secrets["SCRIPT_URL"]
-                        req = urllib.request.Request(
-                            script_url,
-                            data=json.dumps(payload).encode("utf-8"),
-                            headers={"Content-Type": "application/json"},
-                        )
-                        response = urllib.request.urlopen(req)
-                        res_data = json.loads(response.read().decode("utf-8"))
-
+                        res_data = send_to_sheet(payload)
                         if res_data.get("status") == "duplicate":
                             st.warning(
                                 f"⚠ **{att_name}** has already checked in for **{att_date_str}**!"
@@ -251,10 +267,148 @@ with tab_attendance:
                             st.success(
                                 f"✅ Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
                             )
-                    except Exception as e:
-                        st.error(
-                            "Details verified locally, but the online database link is pending setup."
-                        )
+                    except Exception:
+                        st.error(SAVE_ERROR)
+
+
+def show_records():
+    try:
+        raw_url = st.secrets["connections"]["gsheets"]["spreadsheet"]
+        csv_url = get_clean_url(raw_url)
+        df_clean = pd.read_csv(csv_url)
+    except Exception:
+        df_clean = pd.DataFrame()
+
+    if not df_clean.empty:
+        if "Contact Number" in df_clean.columns:
+            df_clean["Contact Number"] = (
+                df_clean["Contact Number"]
+                .astype(str)
+                .str.replace(r"\.0$", "", regex=True)
+                .str.replace("'", "", regex=False)
+            )
+
+        if "Row No." not in df_clean.columns:
+            df_clean.insert(0, "Row No.", range(1, 1 + len(df_clean)))
+
+        member_names = df_clean["Full Name"].tolist() if "Full Name" in df_clean.columns else []
+
+        if member_names:
+            col_sel, _ = st.columns([1, 2])
+            with col_sel:
+                selected_member_name = st.selectbox(
+                    "Search member name:",
+                    member_names,
+                    index=None,
+                    placeholder="Select a member..."
+                )
+
+            if selected_member_name:
+                selected_row = df_clean[df_clean["Full Name"] == selected_member_name]
+
+                if not selected_row.empty:
+                    row_data = selected_row.iloc[0]
+
+                    st.write("")
+                    col_img, col_info = st.columns([1, 2], gap="small")
+
+                    with col_img:
+                        img_url = row_data.get("Profile Picture", None)
+                        if pd.notna(img_url) and str(img_url).startswith("http"):
+                            st.image(img_url, caption=f"{selected_member_name}", width=340)
+                        else:
+                            st.info("No profile picture uploaded.")
+
+                    with col_info:
+                        st.markdown(f"### {row_data.get('Full Name', 'N/A')}")
+                        st.write(f"**Status:** {row_data.get('Membership Status', 'N/A')}  |  **Church:** {row_data.get('Church', 'N/A')}")
+                        st.write(f"**Birthday:** {row_data.get('Birthday', 'N/A')} ({row_data.get('Age', 'N/A')} yrs)  |  **Gender:** {row_data.get('Gender', 'N/A')}")
+                        st.write(f"**Contact:** {row_data.get('Contact Number', 'N/A')}  |  **Guardian:** {row_data.get('Parent/Guardian Name', 'N/A')}")
+                        st.write(f"**Address:** {row_data.get('Address', 'N/A')}")
+                        st.write(f"**FB:** {row_data.get('Facebook Profile', 'N/A')}  |  **Registered:** {row_data.get('Registration Date', 'N/A')}")
+
+        st.write("---")
+        st.subheader("Master List")
+
+        st.dataframe(
+            df_clean,
+            use_container_width=True
+        )
+
+        st.write("---")
+        csv_data = df_clean.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="Download Full List as Excel/CSV file",
+            data=csv_data,
+            file_name=f"registered_members_{today_ph().strftime('%m_%d_%Y')}.csv",
+            mime="text/csv",
+        )
+    else:
+        st.info("The database is currently loading or empty.")
+
+
+def show_attendance_logs():
+    st.subheader("Attendance Logs")
+    try:
+        raw_url = st.secrets["connections"]["gsheets"]["spreadsheet"]
+        base_csv_url = get_clean_url(raw_url)
+        attendance_csv_url = (
+            base_csv_url.split("export?format=csv")[0]
+            + "export?format=csv&gid=1206935683"
+        )
+        df_att = pd.read_csv(attendance_csv_url)
+    except Exception:
+        df_att = pd.DataFrame()
+
+    if not df_att.empty:
+        if "Row No." not in df_att.columns:
+            df_att.insert(0, "Row No.", range(1, 1 + len(df_att)))
+
+        new_columns = []
+        date_count = 0
+        for col in df_att.columns:
+            if col in ["Row No.", "Full name", "Full Name", "Church", "church"]:
+                new_columns.append(col)
+            else:
+                if date_count == 0:
+                    new_columns.append("Date")
+                else:
+                    new_columns.append(" " * date_count)
+                date_count += 1
+        df_att.columns = new_columns
+
+        col_s2, _ = st.columns([1, 2])
+        with col_s2:
+            search_att = st.text_input(
+                "Search attendance by name:", value=""
+            )
+
+        name_col = "Full name" if "Full name" in df_att.columns else ("Full Name" if "Full Name" in df_att.columns else df_att.columns[1])
+        if search_att and name_col in df_att.columns:
+            df_att = df_att[
+                df_att[name_col]
+                .astype(str)
+                .str.contains(search_att, case=False, na=False)
+            ]
+
+        st.dataframe(df_att, use_container_width=False)
+        att_csv_data = df_att.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="Download Attendance Logs as CSV",
+            data=att_csv_data,
+            file_name=f"attendance_logs_{today_ph().strftime('%m_%d_%Y')}.csv",
+            mime="text/csv",
+        )
+    else:
+        st.info("No attendance logs recorded yet.")
+
+
+with tab_register:
+    show_registration()
+
+with tab_attendance:
+    show_attendance()
+
 st.write("---")
 
 # Admin Panel
@@ -271,135 +425,10 @@ if admin_password:
         st.subheader("Admin Dashboard")
 
         admin_tab1, admin_tab2 = st.tabs(["Database Records", "Attendance Logs"])
-
         with admin_tab1:
-            try:
-                raw_url = st.secrets["connections"]["gsheets"]["spreadsheet"]
-                csv_url = get_clean_url(raw_url)
-                df_clean = pd.read_csv(csv_url)
-            except Exception:
-                df_clean = pd.DataFrame()
-
-            if not df_clean.empty:
-                if "Contact Number" in df_clean.columns:
-                    df_clean["Contact Number"] = (
-                        df_clean["Contact Number"]
-                        .astype(str)
-                        .str.replace(r"\.0$", "", regex=True)
-                        .str.replace("'", "", regex=False)
-                    )
-
-                if "Row No." not in df_clean.columns:
-                    df_clean.insert(0, "Row No.", range(1, 1 + len(df_clean)))
-
-                member_names = df_clean["Full Name"].tolist() if "Full Name" in df_clean.columns else []
-                
-                if member_names:
-                    col_sel, _ = st.columns([1, 2])
-                    with col_sel:
-                        selected_member_name = st.selectbox(
-                            "Search member name:",
-                            member_names,
-                            index=None,
-                            placeholder="Select a member..."
-                        )
-                        
-                    if selected_member_name:
-                        selected_row = df_clean[df_clean["Full Name"] == selected_member_name]
-                        
-                        if not selected_row.empty:
-                            row_data = selected_row.iloc[0]
-                            
-                            st.write("")
-                            col_img, col_info = st.columns([1, 2], gap="small")
-                            
-                            with col_img:
-                                img_url = row_data.get("Profile Picture", None)
-                                if pd.notna(img_url) and str(img_url).startswith("http"):
-                                    st.image(img_url, caption=f"{selected_member_name}", width=340)
-                                else:
-                                    st.info("No profile picture uploaded.")
-                                    
-                            with col_info:
-                                st.markdown(f"### {row_data.get('Full Name', 'N/A')}")
-                                st.write(f"**Status:** {row_data.get('Membership Status', 'N/A')}  |  **Church:** {row_data.get('Church', 'N/A')}")
-                                st.write(f"**Birthday:** {row_data.get('Birthday', 'N/A')} ({row_data.get('Age', 'N/A')} yrs)  |  **Gender:** {row_data.get('Gender', 'N/A')}")
-                                st.write(f"**Contact:** {row_data.get('Contact Number', 'N/A')}  |  **Guardian:** {row_data.get('Parent/Guardian Name', 'N/A')}")
-                                st.write(f"**Address:** {row_data.get('Address', 'N/A')}")
-                                st.write(f"**FB:** {row_data.get('Facebook Profile', 'N/A')}  |  **Registered:** {row_data.get('Registration Date', 'N/A')}")
-
-                st.write("---")
-                st.subheader("Master List")
-
-                st.dataframe(
-                    df_clean,
-                    use_container_width=True
-                )
-
-                st.write("---")
-                csv_data = df_clean.to_csv(index=False).encode("utf-8")
-                st.download_button(
-                    label="Download Full List as Excel/CSV file",
-                    data=csv_data,
-                    file_name=f"registered_members_{date.today().strftime('%m_%d_%Y')}.csv",
-                    mime="text/csv",
-                )
-            else:
-                st.info("The database is currently loading or empty.")
-
+            show_records()
         with admin_tab2:
-            st.subheader("Attendance Logs")
-            try:
-                raw_url = st.secrets["connections"]["gsheets"]["spreadsheet"]
-                base_csv_url = get_clean_url(raw_url)
-                attendance_csv_url = (
-                    base_csv_url.split("export?format=csv")[0]
-                    + "export?format=csv&gid=1206935683"
-                )
-                df_att = pd.read_csv(attendance_csv_url)
-            except Exception:
-                df_att = pd.DataFrame()
+            show_attendance_logs()
 
-            if not df_att.empty:
-                if "Row No." not in df_att.columns:
-                    df_att.insert(0, "Row No.", range(1, 1 + len(df_att)))
-                    
-                new_columns = []
-                date_count = 0
-                for col in df_att.columns:
-                    if col in ["Row No.", "Full name", "Full Name", "Church", "church"]:
-                        new_columns.append(col)
-                    else:
-                        if date_count == 0:
-                            new_columns.append("Date")
-                        else:
-                            new_columns.append(" " * date_count)
-                        date_count += 1
-                df_att.columns = new_columns
-
-                col_s2, _ = st.columns([1, 2])
-                with col_s2:
-                    search_att = st.text_input(
-                        "Search attendance by name:", value=""
-                    )
-
-                name_col = "Full name" if "Full name" in df_att.columns else ("Full Name" if "Full Name" in df_att.columns else df_att.columns[1])
-                if search_att and name_col in df_att.columns:
-                    df_att = df_att[
-                        df_att[name_col]
-                        .astype(str)
-                        .str.contains(search_att, case=False, na=False)
-                    ]
-
-                st.dataframe(df_att, use_container_width=False)
-                att_csv_data = df_att.to_csv(index=False).encode("utf-8")
-                st.download_button(
-                    label="Download Attendance Logs as CSV",
-                    data=att_csv_data,
-                    file_name=f"attendance_logs_{date.today().strftime('%m_%d_%Y')}.csv",
-                    mime="text/csv",
-                )
-            else:
-                st.info("No attendance logs recorded yet.")
     else:
         st.sidebar.error("Wrong Password")
