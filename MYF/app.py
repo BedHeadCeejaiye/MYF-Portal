@@ -173,7 +173,7 @@ if theme_picture.exists():
     theme_html = (
         '<div class="theme" id="theme">'
         f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL">'
-        '<div class="note"><p>Our theme for 2027</p><h2>JESUS IRL</h2><p>Living the Kingdom Way</p></div></div>'
+        '<div class="note"><p>Our theme for 2027: Sermon on the Mount</p><h2>JESUS IRL</h2><p><i>“In the same way, let your light shine before others, so that they may see your good works and give glory to your Father who is in heaven.”</i><br><b>Matthew 5:16 (ESV)</b></p></div></div>'
     )
 
 # The banner fills the first screen, darkened so the white words stay readable
@@ -775,6 +775,6 @@ if admin_password:
         st.sidebar.error("Wrong Password")
 
 st.markdown(
-    f'<div class="footer">{logo_html}<b>Taytay Methodist Church</b><br>See you at fellowship!</div>',
+    f'<div class="footer">{logo_html}<b>Taytay Methodist Church</b><br>See you at fellowship!<br><a href="https://www.facebook.com/taytaymethodistyouth" target="_blank" style="color:#ffffff;font-weight:700;">Follow us on Facebook</a></div>',
     unsafe_allow_html=True,
 )
