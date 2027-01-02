@@ -52,7 +52,16 @@ SAVE_ERROR = (
 def read_sheet(tab="members"):
     """Read a tab through the Apps Script, so the Sheet can stay private."""
     rows = send_to_sheet({"action": "read", "tab": tab})["rows"]
-    return pd.DataFrame(rows[1:], columns=rows[0])
+    df = pd.DataFrame(rows[1:], columns=rows[0])
+    if tab == "members":
+        # Name the columns by position, in the order the Apps Script saves them
+        names = [
+            "Full Name", "Birthday", "Age", "Gender", "Membership Status", "Church",
+            "Parent/Guardian Name", "Facebook Profile", "Contact Number", "Address",
+            "Registration Date", "Profile Picture",
+        ]
+        df.columns = names[:len(df.columns)] + list(df.columns[len(names):])
+    return df
 
 
 def clean_text(value):
