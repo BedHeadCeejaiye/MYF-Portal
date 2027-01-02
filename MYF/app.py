@@ -214,6 +214,9 @@ html {{ scroll-behavior: smooth; }}
 [data-testid="stSelectbox"] svg, [data-testid="stTextInput"] button, [data-testid="stTextInput"] button span {{ color: {text_color} !important; }}
 [data-testid="stTextArea"] div, [data-testid="stFileUploaderDropzone"] {{ border-color: #b39067 !important; }}
 [data-testid="stDateInput"] div:not([role="group"] *):not(label *), [data-testid="stDateInput"] button {{ background-color: #efe2cc !important; border-color: #b39067 !important; color: {text_color} !important; }}
+/* One color for every box */
+[data-testid="stTextInputRootElement"], [data-testid="stDateInput"] [role="group"], [data-testid="stSelectbox"] [role="group"], [data-testid="stSelectbox"] [data-baseweb="select"] > div, [data-testid="stTextArea"] textarea, [data-testid="stFileUploaderDropzone"] {{ background: #efe2cc !important; border: 1px solid #b39067 !important; }}
+[data-testid="stTextInputRootElement"] *, [data-testid="stSelectbox"] [role="group"] *, [data-testid="stSelectbox"] [data-baseweb="select"] > div * {{ background: transparent !important; }}
 </style>
 <div class="nav">
 <div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
@@ -661,11 +664,10 @@ if (!doc.getElementById("phone-format")) {
       document.addEventListener("input", e => {
         if (!e.target.matches(box)) return;
         let d = e.target.value.replace(/[^0-9]/g, "");
-        // The number always starts with 09
+        // Whatever the first two digits are, they become 09
         if (d.startsWith("63") && d.length === 12) d = "0" + d.slice(2);
-        else if (d.startsWith("9")) d = "0" + d;
-        else if (d.startsWith("0") && d.length > 1 && d[1] !== "9") d = "09" + d.slice(1);
-        else if (d && !d.startsWith("0")) d = "09" + d;
+        else if (d.length === 1) d = "0";
+        else if (d) d = "09" + d.slice(2);
         d = d.slice(0, 11);
         const text = [d.slice(0, 4), d.slice(4, 7), d.slice(7)].filter(Boolean).join("-");
         if (text !== e.target.value) setValue.call(e.target, text);
