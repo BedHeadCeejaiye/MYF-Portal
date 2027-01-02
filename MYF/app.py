@@ -271,10 +271,12 @@ html {{ scroll-behavior: smooth; }}
 .theme .note {{ max-width: 320px; font-size: 20px; color: {text_color}; }}
 .theme .note h2 {{ font-size: 44px; margin: 0; padding: 0; }}
 .footer .logo {{ display: block; width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #ffffff; }}
+/* The church name is a link but looks the same as before */
+.nav .brand a {{ display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 800; }}
 </style>
 <div class="hero" id="home">
 <div class="nav">
-<div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
+<div class="brand"><a href="https://www.facebook.com/thetaytaymc" target="_blank">{logo_html}<span>Taytay Methodist Church</span></a></div>
 <div><a href="#home" target="_self">home</a><a href="#theme" target="_self">theme</a><a href="#verse" target="_self">verse</a><a href="#join" target="_self">join</a></div>
 </div>
 </div>
