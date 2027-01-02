@@ -9,6 +9,11 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+try:
+    from streamlit_searchbox import st_searchbox
+except ImportError:
+    st_searchbox = None
+
 # Web Page Configuration
 LOGO = Path(__file__).with_name("images") / "logo.png"
 st.set_page_config(
@@ -395,6 +400,7 @@ def show_registration():
                             st.warning("This name and birthday are already registered.")
                         else:
                             saved_name = full_name
+                            member_list.clear()
                     except Exception:
                         st.error(SAVE_ERROR)
 
@@ -404,57 +410,78 @@ def show_registration():
         st.rerun()
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def member_list():
+    df = read_sheet()
+    return list(dict.fromkeys(zip(df["Full Name"], df["Church"])))
+
+
+def suggest_names(typed):
+    """Up to 6 matching names, shown while typing."""
+    if len(typed.strip()) < 2:
+        return []
+    try:
+        members = member_list()
+    except Exception:
+        return []
+    return [name for name, _ in members if name_key(typed) in name_key(name)][:6]
+
+
 def show_attendance():
     st.subheader("Attendance Check-In")
 
-    with st.form("attendance_form"):
-        att_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
-        att_church = st.selectbox(
-            "Church:",
-            CHURCHES_LIST,
-            index=None,
-            placeholder="Select Church",
+    if st_searchbox:
+        typed = st_searchbox(
+            suggest_names,
+            label="Full Name:",
+            placeholder="Start typing your name...",
+            default_use_searchterm=True,
+            key="att_search",
         )
+    else:
+        typed = st.text_input("Full Name:", placeholder="e.g., John Doe")
+    att_name = clean_text(typed or "")
 
-        submit_attendance = st.form_submit_button("Check-In")
+    # Fill in the church of a registered member
+    church_index = None
+    if att_name:
+        try:
+            for name, church in member_list():
+                if name_key(name) == name_key(att_name):
+                    att_name = name
+                    if church in CHURCHES_LIST:
+                        church_index = CHURCHES_LIST.index(church)
+                    break
+        except Exception:
+            pass
 
-        if submit_attendance:
-            att_name = clean_text(att_name)
-            if att_name == "":
-                st.error("Please enter your **Full Name**.")
-            elif not att_church:
-                st.error("Please select your **Church**.")
-            else:
-                checked_in = now_ph()
-                att_date_str = checked_in.strftime("%m/%d/%Y")
-                attendance_value = checked_in.strftime("%m/%d/%Y %H:%M:%S")
+    att_church = st.selectbox(
+        "Church:",
+        CHURCHES_LIST,
+        index=church_index,
+        placeholder="Select Church",
+        key=f"att_church_{church_index}",
+    )
 
-                # Use the registered spelling so one person stays on one row
-                found = find_members(att_name)
-                if found is not None and not found.empty:
-                    att_name = found.iloc[0]["Full Name"]
-                elif found is not None:
-                    st.info("This name is not in the registration list yet. Please check the spelling or register.")
-
-                payload = {
-                    "action": "attendance",
-                    "fullName": att_name,
-                    "church": att_church,
-                    "attendanceDate": attendance_value,
-                }
-
-                try:
-                    res_data = send_to_sheet(payload)
-                    if res_data.get("status") == "duplicate":
-                        st.warning(
-                            f"**{att_name}** has already checked in for **{att_date_str}**!"
-                        )
-                    else:
-                        st.success(
-                            f"Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
-                        )
-                except Exception:
-                    st.error(SAVE_ERROR)
+    if st.button("Check-In", type="primary"):
+        if not att_name:
+            st.error("Please enter your **Full Name**.")
+        elif not att_church:
+            st.error("Please select your **Church**.")
+        else:
+            payload = {
+                "action": "attendance",
+                "fullName": att_name,
+                "church": att_church,
+                "attendanceDate": now_ph().strftime("%m/%d/%Y %H:%M:%S"),
+            }
+            try:
+                if send_to_sheet(payload).get("status") == "duplicate":
+                    st.warning(f"**{att_name}** has already checked in today!")
+                else:
+                    st.success(f"Attendance recorded for **{att_name}** from **{att_church}**!")
+            except Exception:
+                st.error(SAVE_ERROR)
 
 
 def attendance_wide(df):
