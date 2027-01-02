@@ -7,6 +7,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 # Web Page Configuration
 LOGO = Path(__file__).with_name("images") / "logo.png"
@@ -229,18 +230,8 @@ html {{ scroll-behavior: smooth; }}
     unsafe_allow_html=True,
 )
 
-# All other pictures in the folder appear as a gallery, 3 per row
-gallery = sorted(
-    p for p in IMAGES.glob("*")
-    if p.suffix.lower() in {".jpg", ".jpeg", ".png"} and p.name not in {"banner.jpg", "logo.png", "theme.jpg"}
-)
-with st.container(key="gallery"):
-    for start in range(0, len(gallery), 3):
-        for column, picture in zip(st.columns(3), gallery[start:start + 3]):
-            column.image(str(picture))
-
-tab_register, tab_attendance = st.tabs(
-    ["Registration Form", "Attendance Check-In"]
+tab_attendance, tab_register = st.tabs(
+    ["Attendance Check-In", "Registration Form"]
 )
 
 def show_registration():
@@ -300,7 +291,7 @@ def show_registration():
             contact_number = st.text_input(
                 "Contact Number:",
                 key=f"contact_{n}",
-                placeholder="09123456789",
+                placeholder="0912-345-6789",
                 max_chars=15,
             )
 
@@ -310,6 +301,12 @@ def show_registration():
                 height=100,
                 placeholder="e.g., 123 Street Name, Barangay, City",
             )
+
+        consent = st.checkbox(
+            "I agree that church leaders may keep these details and my photo for fellowship records. "
+            "If I am under 18, my parent or guardian also agrees.",
+            key=f"consent_{n}",
+        )
 
         submit_button = st.form_submit_button("Save Registration Details")
 
@@ -339,6 +336,8 @@ def show_registration():
                 )
             elif address.strip() == "":
                 st.error("Please enter your **Complete Address**.")
+            elif not consent:
+                st.error("Please tick the **consent** box.")
             else:
                 today = today_ph()
                 computed_age = age_on(birthday, today)
@@ -579,11 +578,99 @@ def show_attendance_logs():
         st.info("No attendance logs recorded yet.")
 
 
+def show_summary():
+    st.subheader("Attendance Summary")
+    try:
+        df = attendance_long(read_sheet("attendance"))
+    except Exception as e:
+        st.error(f"Could not read the attendance tab: {e!r}")
+        return
+
+    df = df.dropna(subset=["Date"])
+    if df.empty:
+        st.info("No attendance logs recorded yet.")
+        return
+    df["Key"] = df["Full Name"].map(name_key)
+    df = df.drop_duplicates(["Key", "Date"])
+    first_visit = df.groupby("Key")["Date"].min()
+
+    day = st.selectbox(
+        "Fellowship day:",
+        sorted(df["Date"].unique(), reverse=True),
+        format_func=lambda d: d.strftime("%b %d, %Y"),
+        key="summary_day",
+    )
+    present = df[df["Date"] == day]
+    col1, col2 = st.columns(2)
+    col1.metric("Present", len(present))
+    col2.metric("First check-in ever", int((present["Key"].map(first_visit) == day).sum()))
+    st.dataframe(
+        present.groupby("Church").size().reset_index(name="Present"),
+        hide_index=True, use_container_width=True,
+    )
+
+    st.write("**Headcount per day**")
+    totals = df.groupby("Date").size().reset_index(name="Present").sort_values("Date", ascending=False)
+    st.dataframe(totals, hide_index=True, use_container_width=True)
+
+    st.subheader("Absent for 3 weeks or more")
+    last = df.sort_values("Date").groupby("Key").tail(1)
+    days_away = last["Date"].map(lambda d: (today_ph() - d).days)
+    absent = last.assign(**{"Days Away": days_away})
+    absent = absent[absent["Days Away"] >= 21].sort_values("Days Away")
+    if absent.empty:
+        st.info("No one has been away that long.")
+    else:
+        st.dataframe(
+            absent[["Full Name", "Church", "Date", "Days Away"]].rename(columns={"Date": "Last Attended"}),
+            hide_index=True, use_container_width=True,
+        )
+
+
 with tab_register:
     show_registration()
 
 with tab_attendance:
     show_attendance()
+
+# All other pictures in the folder appear as a gallery, 3 per row
+gallery = sorted(
+    p for p in IMAGES.glob("*")
+    if p.suffix.lower() in {".jpg", ".jpeg", ".png"} and p.name not in {"banner.jpg", "logo.png", "theme.jpg"}
+)
+with st.container(key="gallery"):
+    for start in range(0, len(gallery), 3):
+        for column, picture in zip(st.columns(3), gallery[start:start + 3]):
+            column.image(str(picture))
+
+# Contact Number box: digits only, dashes added while typing
+components.html(
+    """
+<script>
+const doc = window.parent.document;
+if (!doc.getElementById("phone-format")) {
+  const script = doc.createElement("script");
+  script.id = "phone-format";
+  script.textContent = `
+    (() => {
+      const box = 'input[aria-label="Contact Number:"]';
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      document.addEventListener("focusin", e => {
+        if (e.target.matches(box)) e.target.inputMode = "numeric";
+      });
+      document.addEventListener("input", e => {
+        if (!e.target.matches(box)) return;
+        const d = e.target.value.replace(/[^0-9]/g, "").slice(0, 11);
+        const text = [d.slice(0, 4), d.slice(4, 7), d.slice(7)].filter(Boolean).join("-");
+        if (text !== e.target.value) setValue.call(e.target, text);
+      }, true);
+    })();`;
+  doc.head.appendChild(script);
+}
+</script>
+""",
+    height=0,
+)
 
 # Admin Panel
 st.sidebar.title("Admin Panel")
@@ -599,11 +686,13 @@ if admin_password:
             st.write("---")
             st.subheader("Admin Dashboard")
 
-            admin_tab1, admin_tab2 = st.tabs(["Database Records", "Attendance Logs"])
+            admin_tab1, admin_tab2, admin_tab3 = st.tabs(["Database Records", "Attendance Logs", "Summary"])
             with admin_tab1:
                 show_records()
             with admin_tab2:
                 show_attendance_logs()
+            with admin_tab3:
+                show_summary()
 
     else:
         st.sidebar.error("Wrong Password")
