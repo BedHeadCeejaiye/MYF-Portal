@@ -273,6 +273,12 @@ html {{ scroll-behavior: smooth; }}
 .footer .logo {{ display: block; width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #ffffff; }}
 /* The church name is a link but looks the same as before */
 .nav .brand a {{ display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 800; }}
+/* Gentle hover on buttons and links */
+[data-testid="stButton"] button, [data-testid="stFormSubmitButton"] button, [data-testid="stDownloadButton"] button, .nav a, .footer a {{ transition: background .2s, opacity .2s; }}
+[data-testid="stButton"] button:hover, [data-testid="stFormSubmitButton"] button:hover {{ background: #6d3717 !important; }}
+[data-testid="stDownloadButton"] button:hover, .nav a:hover, .footer a:hover {{ opacity: .75; }}
+/* Soft glow of light behind the theme */
+.theme {{ background: radial-gradient(ellipse at center, rgba(255,226,140,.75), rgba(255,226,140,0) 70%); padding: 48px 16px; }}
 </style>
 <div class="hero" id="home">
 <div class="nav">
