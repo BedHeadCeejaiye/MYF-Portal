@@ -775,6 +775,6 @@ if admin_password:
         st.sidebar.error("Wrong Password")
 
 st.markdown(
-    f'<div class="footer">{logo_html}<b>Taytay Methodist Church</b><br>See you at fellowship!<br><a href="https://www.facebook.com/taytaymethodistyouth" target="_blank" style="color:#ffffff;font-weight:700;">Follow us on Facebook</a></div>',
+    f'<div class="footer">{logo_html}<b>Taytay Methodist Church</b><br>See you at fellowship!<br><a href="https://www.facebook.com/taytaymethodistyouth" target="_blank" style="color:#ffffff;font-weight:700;">Follow our youth page on Facebook</a></div>',
     unsafe_allow_html=True,
 )
