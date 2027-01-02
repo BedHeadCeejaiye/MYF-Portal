@@ -301,7 +301,7 @@ def show_registration():
                 "Contact Number:",
                 key=f"contact_{n}",
                 placeholder="09123456789",
-                max_chars=11,
+                max_chars=15,
             )
 
             address = st.text_area(
@@ -404,7 +404,6 @@ def show_attendance():
             index=None,
             placeholder="Select Church",
         )
-        att_date = st.date_input("Attendance Date:", value=today_ph(), max_value=today_ph(), format="MM/DD/YYYY")
 
         submit_attendance = st.form_submit_button("Check-In")
 
@@ -415,9 +414,9 @@ def show_attendance():
             elif not att_church:
                 st.error("Please select your **Church**.")
             else:
-                att_date_str = att_date.strftime("%m/%d/%Y")
-                current_time_str = now_ph().strftime("%H:%M:%S")
-                attendance_value = f"{att_date_str} {current_time_str}"
+                checked_in = now_ph()
+                att_date_str = checked_in.strftime("%m/%d/%Y")
+                attendance_value = checked_in.strftime("%m/%d/%Y %H:%M:%S")
 
                 # Use the registered spelling so one person stays on one row
                 found = find_members(att_name)
