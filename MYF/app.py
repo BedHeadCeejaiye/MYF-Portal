@@ -606,7 +606,16 @@ def show_summary():
     present = df[df["Date"] == day]
     col1, col2 = st.columns(2)
     col1.metric("Present", len(present))
-    col2.metric("First check-in ever", int((present["Key"].map(first_visit) == day).sum()))
+    # First-time visitors: on their first check-in, and registered as a visitor
+    try:
+        members = read_sheet()
+        visitors = set(members[members["Membership Status"] == "First-Time Visitor"]["Full Name"].map(name_key))
+        new_here = present[(present["Key"].map(first_visit) == day) & present["Key"].isin(visitors)]
+        col2.metric("First-time visitors", len(new_here))
+        if not new_here.empty:
+            st.dataframe(new_here[["Full Name", "Church"]], hide_index=True, use_container_width=True)
+    except Exception as e:
+        st.error(f"Could not count first-time visitors: {e!r}")
     st.dataframe(
         present.groupby("Church").size().reset_index(name="Present"),
         hide_index=True, use_container_width=True,
