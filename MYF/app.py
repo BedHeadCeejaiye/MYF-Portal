@@ -45,7 +45,7 @@ def send_to_sheet(payload):
 
 SAVE_ERROR = (
     "We could not confirm that this was saved. "
-    "Please ask a leader to check the records before trying again."
+    "Please ask a MYF officer to check the records before trying again."
 )
 
 
