@@ -45,7 +45,7 @@ def send_to_sheet(payload):
 
 SAVE_ERROR = (
     "We could not confirm that this was saved. "
-    "Please ask a MYF officer to check the records before trying again."
+    "Please ask a leader to check the records before trying again."
 )
 
 
@@ -242,6 +242,11 @@ html {{ scroll-behavior: smooth; }}
 .hero .brand, .hero .nav a {{ color: #ffffff !important; }}
 .stApp [data-testid="stHeader"] {{ background: transparent; }}
 .block-container {{ padding-top: 0 !important; }}
+/* Greeting and verse in one section */
+.intro {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 32px 6%; }}
+.intro .big {{ font-size: clamp(26px, 5vw, 44px); font-weight: 800; line-height: 1.2; }}
+.intro .verse {{ background: none; padding: 14px 0 0; font-size: clamp(16px, 2.5vw, 22px); }}
+.intro .verse span {{ margin-top: 6px; }}
 </style>
 <div class="hero" id="home">
 <div class="nav">
@@ -249,10 +254,10 @@ html {{ scroll-behavior: smooth; }}
 <div><a href="#home" target="_self">home</a><a href="#theme" target="_self">theme</a><a href="#verse" target="_self">verse</a><a href="#join" target="_self">join</a></div>
 </div>
 </div>
-<div class="welcome">
+<div class="intro" id="verse">
 <div class="big">Hello, Kabataang Metodista!</div>
+<div class="verse">“{verse}”<span>{reference}</span></div>
 </div>
-<div class="verse" id="verse">“{verse}”<span>{reference}</span></div>
 <div id="join"></div>
 """,
     unsafe_allow_html=True,
