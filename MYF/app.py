@@ -9,11 +9,6 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-try:
-    from streamlit_searchbox import st_searchbox
-except ImportError:
-    st_searchbox = None
-
 # Web Page Configuration
 LOGO = Path(__file__).with_name("images") / "logo.png"
 st.set_page_config(
@@ -231,6 +226,8 @@ html {{ scroll-behavior: smooth; }}
 /* One color for every box */
 [data-testid="stTextInputRootElement"], [data-testid="stDateInput"] [role="group"], [data-testid="stSelectbox"] [role="group"], [data-testid="stSelectbox"] [data-baseweb="select"] > div, [data-testid="stTextArea"] textarea, [data-testid="stFileUploaderDropzone"] {{ background: #efe2cc !important; border: 1px solid #b39067 !important; }}
 [data-testid="stTextInputRootElement"] *, [data-testid="stSelectbox"] [role="group"] *, [data-testid="stSelectbox"] [data-baseweb="select"] > div * {{ background: transparent !important; }}
+[data-testid="stButton"] button p {{ color: #ffffff !important; }}
+[data-testid="stButton"] button {{ background: #8c4820; border: none; }}
 </style>
 <div class="nav">
 <div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
@@ -416,44 +413,30 @@ def member_list():
     return list(dict.fromkeys(zip(df["Full Name"], df["Church"])))
 
 
-def suggest_names(typed):
-    """Up to 6 matching names, shown while typing."""
-    if len(typed.strip()) < 2:
-        return []
-    try:
-        members = member_list()
-    except Exception:
-        return []
-    return [name for name, _ in members if name_key(typed) in name_key(name)][:6]
-
-
 def show_attendance():
     st.subheader("Attendance Check-In")
 
-    if st_searchbox:
-        typed = st_searchbox(
-            suggest_names,
-            label="Full Name:",
-            placeholder="Start typing your name...",
-            default_use_searchterm=True,
-            key="att_search",
-        )
+    try:
+        people = dict(member_list())
+    except Exception:
+        people = {}
+        st.warning("The member list could not be loaded.")
+
+    not_listed = "My name isn't here"
+    choice = st.selectbox(
+        "Full Name:",
+        [*people, not_listed],
+        index=None,
+        placeholder="Start typing your name...",
+    )
+    if choice == not_listed or not people:
+        att_name = clean_text(st.text_input("Type your full name:"))
     else:
-        typed = st.text_input("Full Name:", placeholder="e.g., John Doe")
-    att_name = clean_text(typed or "")
+        att_name = choice or ""
 
     # Fill in the church of a registered member
-    church_index = None
-    if att_name:
-        try:
-            for name, church in member_list():
-                if name_key(name) == name_key(att_name):
-                    att_name = name
-                    if church in CHURCHES_LIST:
-                        church_index = CHURCHES_LIST.index(church)
-                    break
-        except Exception:
-            pass
+    church = people.get(att_name)
+    church_index = CHURCHES_LIST.index(church) if church in CHURCHES_LIST else None
 
     att_church = st.selectbox(
         "Church:",
