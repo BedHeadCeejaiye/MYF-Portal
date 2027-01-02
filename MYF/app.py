@@ -197,7 +197,7 @@ html {{ scroll-behavior: smooth; }}
 .welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #8c4820; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
 .verse {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
 .verse span {{ display: block; margin-top: 12px; font-size: 14px; font-style: normal; font-weight: 700; letter-spacing: 2px; }}
-[data-testid="stTabs"], .st-key-admin, .st-key-gallery, .st-key-announcement {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
+[data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
 [data-testid="stFormSubmitButton"] button {{ width: 100%; background: #8c4820; color: #ffffff; border: none; border-radius: 999px; }}
 .footer {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 40px 20px; }}
@@ -241,14 +241,6 @@ html {{ scroll-behavior: smooth; }}
 """,
     unsafe_allow_html=True,
 )
-
-try:
-    announcement = read_announcement()
-except Exception:
-    announcement = ""
-if announcement:
-    with st.container(key="announcement"):
-        st.info(announcement, icon="📢")
 
 tab_attendance, tab_register = st.tabs(
     ["Attendance Check-In", "Registration Form"]
@@ -403,7 +395,6 @@ def show_registration():
                             st.warning("This name and birthday are already registered.")
                         else:
                             saved_name = full_name
-                            member_list.clear()
                     except Exception:
                         st.error(SAVE_ERROR)
 
@@ -413,72 +404,57 @@ def show_registration():
         st.rerun()
 
 
-@st.cache_data(ttl=60)
-def member_list():
-    df = read_sheet()
-    return list(dict.fromkeys(zip(df["Full Name"], df["Church"])))
-
-
-@st.cache_data(ttl=60)
-def read_announcement():
-    return send_to_sheet({"action": "read_announcement"}).get("text", "")
-
-
-def post_announcement():
-    # Runs before the page is redrawn, so the top updates at once
-    try:
-        send_to_sheet({"action": "announce", "text": clean_text(st.session_state["ann_text"])})
-        read_announcement.clear()
-        st.session_state["ann_result"] = ""
-    except Exception as e:
-        st.session_state["ann_result"] = str(e)
-
-
 def show_attendance():
     st.subheader("Attendance Check-In")
-    try:
-        members = member_list()
-    except Exception:
-        members = []
-        st.warning("The member list could not be loaded.")
-    people = {f"{name} ({church})": (name, church) for name, church in members}
 
-    not_listed = "I'm not on this list"
-    choice = st.selectbox(
-        "Your name:",
-        [*people, not_listed],
-        index=None,
-        placeholder="Start typing your name...",
-    )
-    att_name, att_church = "", None
-    if choice in people:
-        att_name, att_church = people[choice]
-    elif choice == not_listed:
-        st.info("Please fill in the Registration Form too.")
-        att_name = clean_text(st.text_input("Full Name:"))
-        att_church = st.selectbox("Church:", CHURCHES_LIST, index=None, placeholder="Select Church")
+    with st.form("attendance_form"):
+        att_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
+        att_church = st.selectbox(
+            "Church:",
+            CHURCHES_LIST,
+            index=None,
+            placeholder="Select Church",
+        )
 
-    if st.button("Check-In", type="primary"):
-        if not att_name:
-            st.error("Please choose or type your **name**.")
-            return
-        if not att_church:
-            st.error("Please select your **Church**.")
-            return
-        checked_in = now_ph()
-        payload = {
-            "action": "attendance",
-            "fullName": att_name,
-            "church": att_church,
-            "attendanceDate": checked_in.strftime("%m/%d/%Y %H:%M:%S"),
-        }
-        try:
-            if send_to_sheet(payload).get("status") == "duplicate":
-                st.warning(f"**{att_name}** has already checked in today!")
+        submit_attendance = st.form_submit_button("Check-In")
+
+        if submit_attendance:
+            att_name = clean_text(att_name)
+            if att_name == "":
+                st.error("Please enter your **Full Name**.")
+            elif not att_church:
+                st.error("Please select your **Church**.")
             else:
-                st.success(f"Welcome, **{att_name}**! You're checked in.")
-        except Exception:
-            st.error(SAVE_ERROR)
+                checked_in = now_ph()
+                att_date_str = checked_in.strftime("%m/%d/%Y")
+                attendance_value = checked_in.strftime("%m/%d/%Y %H:%M:%S")
+
+                # Use the registered spelling so one person stays on one row
+                found = find_members(att_name)
+                if found is not None and not found.empty:
+                    att_name = found.iloc[0]["Full Name"]
+                elif found is not None:
+                    st.info("This name is not in the registration list yet. Please check the spelling or register.")
+
+                payload = {
+                    "action": "attendance",
+                    "fullName": att_name,
+                    "church": att_church,
+                    "attendanceDate": attendance_value,
+                }
+
+                try:
+                    res_data = send_to_sheet(payload)
+                    if res_data.get("status") == "duplicate":
+                        st.warning(
+                            f"**{att_name}** has already checked in for **{att_date_str}**!"
+                        )
+                    else:
+                        st.success(
+                            f"Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
+                        )
+                except Exception:
+                    st.error(SAVE_ERROR)
 
 
 def attendance_wide(df):
@@ -735,19 +711,6 @@ if admin_password:
         with st.container(key="admin"):
             st.write("---")
             st.subheader("Admin Dashboard")
-
-            with st.form("announcement_form"):
-                try:
-                    current = read_announcement()
-                except Exception:
-                    current = ""
-                st.text_area("Announcement (leave empty to hide):", value=current, max_chars=500, key="ann_text")
-                st.form_submit_button("Post Announcement", on_click=post_announcement)
-            result = st.session_state.pop("ann_result", None)
-            if result == "":
-                st.success("Announcement saved.")
-            elif result:
-                st.error(f"Announcement not saved: {result}")
 
             admin_tab1, admin_tab2, admin_tab3 = st.tabs(["Database Records", "Attendance Logs", "Summary"])
             with admin_tab1:
