@@ -12,7 +12,7 @@ import streamlit.components.v1 as components
 # Web Page Configuration
 LOGO = Path(__file__).with_name("images") / "logo.png"
 st.set_page_config(
-    page_title="Taytay Methodist Youth Fellowship",
+    page_title="Taytay Methodist Church",
     page_icon=str(LOGO) if LOGO.exists() else None,
     layout="wide",
 )
@@ -175,6 +175,14 @@ if theme_picture.exists():
         f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL"></div>'
     )
 
+# The banner fills the first screen, darkened so the white words stay readable
+hero_bg = "#4a2c1a"
+if photo.exists():
+    hero_bg = (
+        "linear-gradient(rgba(30,18,10,.5), rgba(30,18,10,.5)), "
+        f"url(data:image/jpeg;base64,{encoded}) center / cover no-repeat"
+    )
+
 # Brown color scheme, the same in light and dark mode
 nav_bg = "#efe2cc"
 text_color = "#4a2c1a"
@@ -228,15 +236,30 @@ html {{ scroll-behavior: smooth; }}
 [data-testid="stTextInputRootElement"] *, [data-testid="stSelectbox"] [role="group"] *, [data-testid="stSelectbox"] [data-baseweb="select"] > div * {{ background: transparent !important; }}
 [data-testid="stButton"] button p {{ color: #ffffff !important; }}
 [data-testid="stButton"] button {{ background: #8c4820; border: none; }}
+/* Full-screen photo with the menu on top of it */
+.hero {{ min-height: 100vh; display: flex; flex-direction: column; background: {hero_bg}; }}
+.hero .nav {{ background: transparent; border: none; padding: 60px 5% 12px; }}
+.hero .brand, .hero .nav a {{ color: #ffffff !important; }}
+.hero .welcome {{ flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }}
+.hero .welcome .big {{ color: #ffffff; font-size: clamp(34px, 6vw, 68px); }}
+.buttons {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 20vw; margin-top: 72px; }}
+.hero .buttons a {{ margin: 0; width: 260px; max-width: 80vw; padding: 13px 0; border: 2px solid #ffffff; border-radius: 0; background: transparent; }}
+.hero .buttons a:hover, .hero .buttons a:focus-visible {{ background: #ffffff; color: #4a2c1a !important; }}
+.stApp [data-testid="stHeader"] {{ background: transparent; }}
+.block-container {{ padding-top: 0 !important; }}
 </style>
+<div class="hero" id="home">
 <div class="nav">
 <div class="brand">{logo_html}<span>Taytay Methodist Church</span></div>
-<div><a href="#home" target="_self">Home</a><a href="#theme" target="_self">Theme</a><a href="#verse" target="_self">Verse</a><a href="#join" target="_self">Join</a></div>
+<div><a href="#home" target="_self">home</a><a href="#theme" target="_self">theme</a><a href="#verse" target="_self">verse</a><a href="#join" target="_self">join</a></div>
 </div>
-<div id="home">{photo_html}</div>
 <div class="welcome">
 <div class="big">Hello, Kabataang Metodista!</div>
-<a href="#join" target="_self">Register or check in</a>
+<div class="buttons">
+<a href="#join" target="_self" title="Attendance Check-In">CHECK IN</a>
+<a href="#join" target="_self" title="Registration Form">REGISTER</a>
+</div>
+</div>
 </div>
 <div class="verse" id="verse">“{verse}”<span>{reference}</span></div>
 <div id="join"></div>
@@ -684,6 +707,14 @@ if (!doc.getElementById("phone-format")) {
   script.id = "phone-format";
   script.textContent = `
     (() => {
+      // The two big buttons also open the matching tab
+      document.addEventListener("click", e => {
+        const link = e.target.closest(".buttons a");
+        if (!link) return;
+        const tab = [...document.querySelectorAll('[role="tab"]')]
+          .find(t => t.textContent.trim() === link.title);
+        if (tab) tab.click();
+      });
       const box = 'input[aria-label="Contact Number:"]';
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
       document.addEventListener("focusin", e => {
