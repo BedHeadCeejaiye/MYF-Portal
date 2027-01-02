@@ -179,7 +179,7 @@ if theme_picture.exists():
 hero_bg = "#4a2c1a"
 if photo.exists():
     hero_bg = (
-        "linear-gradient(rgba(30,18,10,.5), rgba(30,18,10,.5)), "
+        "linear-gradient(rgba(30,18,10,.7), rgba(30,18,10,0) 35%), "
         f"url(data:image/jpeg;base64,{encoded}) center / cover no-repeat"
     )
 
@@ -190,6 +190,7 @@ text_color = "#4a2c1a"
 st.markdown(
     f"""
 <style>
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap");
 html {{ scroll-behavior: smooth; }}
 .block-container {{ max-width: 100%; padding: 3.5rem 0 0 0; }}
 .nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #8c4820; }}
@@ -247,6 +248,18 @@ html {{ scroll-behavior: smooth; }}
 .intro .big {{ font-size: clamp(26px, 5vw, 44px); font-weight: 800; line-height: 1.2; }}
 .intro .verse {{ background: none; padding: 14px 0 0; font-size: clamp(16px, 2.5vw, 22px); }}
 .intro .verse span {{ margin-top: 6px; }}
+/* Heading font */
+.intro .big, .brand span, .stApp h2, .stApp h3 {{ font-family: "Bricolage Grotesque", sans-serif !important; }}
+/* Forms in a soft card */
+[data-testid="stTabs"] [role="tabpanel"] {{ background: #f6ecda; border-radius: 20px; padding: 24px; margin-top: 12px; box-shadow: 0 6px 20px rgba(74,44,26,.12); }}
+.st-key-admin [data-testid="stTabs"] [role="tabpanel"] {{ background: transparent; box-shadow: none; padding: 16px 0; }}
+/* Full-width check-in button */
+[role="tabpanel"] [data-testid="stElementContainer"]:has([data-testid="stButton"]), [role="tabpanel"] [data-testid="stButton"], [role="tabpanel"] [data-testid="stButton"] button {{ width: 100% !important; }}
+[role="tabpanel"] [data-testid="stButton"] button {{ border-radius: 999px; padding: 12px; }}
+/* Even gallery photos */
+.st-key-gallery img {{ width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; }}
+.theme {{ padding: 32px 16px 0; }}
+.theme img {{ max-width: 320px; }}
 </style>
 <div class="hero" id="home">
 <div class="nav">
@@ -258,7 +271,7 @@ html {{ scroll-behavior: smooth; }}
 <div class="big">Hello, Kabataang Metodista!</div>
 <div class="verse">“{verse}”<span>{reference}</span></div>
 </div>
-<div id="join"></div>
+{theme_html}<div id="join"></div>
 """,
     unsafe_allow_html=True,
 )
@@ -268,7 +281,6 @@ tab_attendance, tab_register = st.tabs(
 )
 
 def show_registration():
-    st.subheader("Registration Form")
 
     if "reg_done" in st.session_state:
         st.success(st.session_state.pop("reg_done"))
@@ -433,7 +445,6 @@ def member_list():
 
 
 def show_attendance():
-    st.subheader("Attendance Check-In")
 
     try:
         people = dict(member_list())
@@ -752,8 +763,6 @@ if admin_password:
     else:
         st.sidebar.error("Wrong Password")
 
-if theme_html:
-    st.markdown(theme_html, unsafe_allow_html=True)
 st.markdown(
     '<div class="footer"><b>Taytay Methodist Church</b><br>See you at fellowship!</div>',
     unsafe_allow_html=True,
