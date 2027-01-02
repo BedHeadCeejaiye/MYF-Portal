@@ -443,19 +443,19 @@ def show_attendance():
         st.warning("The member list could not be loaded.")
     people = {f"{name} ({church})": (name, church) for name, church in members}
 
+    not_listed = "I'm not on this list"
     choice = st.selectbox(
         "Your name:",
-        list(people),
+        [*people, not_listed],
         index=None,
         placeholder="Start typing your name...",
-        accept_new_options=True,
     )
     att_name, att_church = "", None
     if choice in people:
         att_name, att_church = people[choice]
-    elif choice:
-        att_name = clean_text(choice)
-        st.info("Not registered yet? Please fill in the Registration Form too.")
+    elif choice == not_listed:
+        st.info("Please fill in the Registration Form too.")
+        att_name = clean_text(st.text_input("Full Name:"))
         att_church = st.selectbox("Church:", CHURCHES_LIST, index=None, placeholder="Select Church")
 
     if st.button("Check-In", type="primary"):
