@@ -12,7 +12,7 @@ import streamlit.components.v1 as components
 # Web Page Configuration
 LOGO = Path(__file__).with_name("images") / "logo.png"
 st.set_page_config(
-    page_title="Taytay Methodist Church",
+    page_title="Taytay Methodist Youth Fellowship",
     page_icon=str(LOGO) if LOGO.exists() else None,
     layout="wide",
 )
