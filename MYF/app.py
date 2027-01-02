@@ -197,7 +197,7 @@ html {{ scroll-behavior: smooth; }}
 .welcome a {{ display: inline-block; margin-top: 24px; padding: 12px 36px; border-radius: 999px; background: #8c4820; color: #ffffff !important; text-decoration: none !important; font-weight: 700; }}
 .verse {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 48px 8%; font-size: clamp(18px, 3vw, 26px); font-style: italic; }}
 .verse span {{ display: block; margin-top: 12px; font-size: 14px; font-style: normal; font-weight: 700; letter-spacing: 2px; }}
-[data-testid="stTabs"], .st-key-admin, .st-key-gallery {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
+[data-testid="stTabs"], .st-key-admin, .st-key-gallery, .st-key-announcement {{ width: 100%; max-width: 900px; box-sizing: border-box; margin: 0 auto; padding: 32px 16px; }}
 [data-testid="stForm"] {{ border-radius: 16px; padding: 24px; }}
 [data-testid="stFormSubmitButton"] button {{ width: 100%; background: #8c4820; color: #ffffff; border: none; border-radius: 999px; }}
 .footer {{ background: #4a2c1a; color: #ffffff; text-align: center; padding: 40px 20px; }}
@@ -247,7 +247,8 @@ try:
 except Exception:
     announcement = ""
 if announcement:
-    st.info(announcement, icon="📢")
+    with st.container(key="announcement"):
+        st.info(announcement, icon="📢")
 
 tab_attendance, tab_register = st.tabs(
     ["Attendance Check-In", "Registration Form"]
@@ -423,38 +424,44 @@ def read_announcement():
     return send_to_sheet({"action": "read_announcement"}).get("text", "")
 
 
+def post_announcement():
+    # Runs before the page is redrawn, so the top updates at once
+    try:
+        send_to_sheet({"action": "announce", "text": clean_text(st.session_state["ann_text"])})
+        read_announcement.clear()
+        st.session_state["ann_result"] = ""
+    except Exception as e:
+        st.session_state["ann_result"] = str(e)
+
+
 def show_attendance():
     st.subheader("Attendance Check-In")
-    typed = clean_text(st.text_input("Type your name, then press Enter:", placeholder="At least 3 letters"))
-    if len(typed) < 3:
-        return
-
     try:
         members = member_list()
     except Exception:
         members = []
         st.warning("The member list could not be loaded.")
+    people = {f"{name} ({church})": (name, church) for name, church in members}
 
-    # Only a few matches are shown, so the whole list is never on screen
-    matches = [m for m in members if name_key(typed) in name_key(m[0])][:5]
-    picked = None
-    if matches:
-        picked = st.radio(
-            "Tap your name:",
-            matches + [None],
-            index=0 if len(matches) == 1 else None,
-            format_func=lambda m: f"{m[0]} ({m[1]})" if m else "I'm not on this list",
-        )
-        if picked is None and len(matches) > 1:
-            st.caption("Choose your name, or the last option.")
-    if picked:
-        att_name, att_church = picked
-    else:
+    choice = st.selectbox(
+        "Your name:",
+        list(people),
+        index=None,
+        placeholder="Start typing your name...",
+        accept_new_options=True,
+    )
+    att_name, att_church = "", None
+    if choice in people:
+        att_name, att_church = people[choice]
+    elif choice:
+        att_name = clean_text(choice)
         st.info("Not registered yet? Please fill in the Registration Form too.")
-        att_name = typed
         att_church = st.selectbox("Church:", CHURCHES_LIST, index=None, placeholder="Select Church")
 
     if st.button("Check-In", type="primary"):
+        if not att_name:
+            st.error("Please choose or type your **name**.")
+            return
         if not att_church:
             st.error("Please select your **Church**.")
             return
@@ -734,14 +741,13 @@ if admin_password:
                     current = read_announcement()
                 except Exception:
                     current = ""
-                text = st.text_area("Announcement (leave empty to hide):", value=current, max_chars=500)
-                if st.form_submit_button("Post Announcement"):
-                    try:
-                        send_to_sheet({"action": "announce", "text": clean_text(text)})
-                        read_announcement.clear()
-                        st.success("Saved. Refresh the page to see it at the top.")
-                    except Exception:
-                        st.error(SAVE_ERROR)
+                st.text_area("Announcement (leave empty to hide):", value=current, max_chars=500, key="ann_text")
+                st.form_submit_button("Post Announcement", on_click=post_announcement)
+            result = st.session_state.pop("ann_result", None)
+            if result == "":
+                st.success("Announcement saved.")
+            elif result:
+                st.error(f"Announcement not saved: {result}")
 
             admin_tab1, admin_tab2, admin_tab3 = st.tabs(["Database Records", "Attendance Logs", "Summary"])
             with admin_tab1:
