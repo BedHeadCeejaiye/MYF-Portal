@@ -242,6 +242,13 @@ html {{ scroll-behavior: smooth; }}
     unsafe_allow_html=True,
 )
 
+try:
+    announcement = read_announcement()
+except Exception:
+    announcement = ""
+if announcement:
+    st.info(announcement, icon="📢")
+
 tab_attendance, tab_register = st.tabs(
     ["Attendance Check-In", "Registration Form"]
 )
@@ -395,6 +402,7 @@ def show_registration():
                             st.warning("This name and birthday are already registered.")
                         else:
                             saved_name = full_name
+                            member_list.clear()
                     except Exception:
                         st.error(SAVE_ERROR)
 
@@ -404,57 +412,66 @@ def show_registration():
         st.rerun()
 
 
+@st.cache_data(ttl=60)
+def member_list():
+    df = read_sheet()
+    return list(dict.fromkeys(zip(df["Full Name"], df["Church"])))
+
+
+@st.cache_data(ttl=60)
+def read_announcement():
+    return send_to_sheet({"action": "read_announcement"}).get("text", "")
+
+
 def show_attendance():
     st.subheader("Attendance Check-In")
+    typed = clean_text(st.text_input("Type your name, then press Enter:", placeholder="At least 3 letters"))
+    if len(typed) < 3:
+        return
 
-    with st.form("attendance_form"):
-        att_name = st.text_input("Full Name:", placeholder="e.g., John Doe")
-        att_church = st.selectbox(
-            "Church:",
-            CHURCHES_LIST,
-            index=None,
-            placeholder="Select Church",
+    try:
+        members = member_list()
+    except Exception:
+        members = []
+        st.warning("The member list could not be loaded.")
+
+    # Only a few matches are shown, so the whole list is never on screen
+    matches = [m for m in members if name_key(typed) in name_key(m[0])][:5]
+    picked = None
+    if matches:
+        picked = st.radio(
+            "Tap your name:",
+            matches + [None],
+            index=0 if len(matches) == 1 else None,
+            format_func=lambda m: f"{m[0]} ({m[1]})" if m else "I'm not on this list",
         )
+        if picked is None and len(matches) > 1:
+            st.caption("Choose your name, or the last option.")
+    if picked:
+        att_name, att_church = picked
+    else:
+        st.info("Not registered yet? Please fill in the Registration Form too.")
+        att_name = typed
+        att_church = st.selectbox("Church:", CHURCHES_LIST, index=None, placeholder="Select Church")
 
-        submit_attendance = st.form_submit_button("Check-In")
-
-        if submit_attendance:
-            att_name = clean_text(att_name)
-            if att_name == "":
-                st.error("Please enter your **Full Name**.")
-            elif not att_church:
-                st.error("Please select your **Church**.")
+    if st.button("Check-In", type="primary"):
+        if not att_church:
+            st.error("Please select your **Church**.")
+            return
+        checked_in = now_ph()
+        payload = {
+            "action": "attendance",
+            "fullName": att_name,
+            "church": att_church,
+            "attendanceDate": checked_in.strftime("%m/%d/%Y %H:%M:%S"),
+        }
+        try:
+            if send_to_sheet(payload).get("status") == "duplicate":
+                st.warning(f"**{att_name}** has already checked in today!")
             else:
-                checked_in = now_ph()
-                att_date_str = checked_in.strftime("%m/%d/%Y")
-                attendance_value = checked_in.strftime("%m/%d/%Y %H:%M:%S")
-
-                # Use the registered spelling so one person stays on one row
-                found = find_members(att_name)
-                if found is not None and not found.empty:
-                    att_name = found.iloc[0]["Full Name"]
-                elif found is not None:
-                    st.info("This name is not in the registration list yet. Please check the spelling or register.")
-
-                payload = {
-                    "action": "attendance",
-                    "fullName": att_name,
-                    "church": att_church,
-                    "attendanceDate": attendance_value,
-                }
-
-                try:
-                    res_data = send_to_sheet(payload)
-                    if res_data.get("status") == "duplicate":
-                        st.warning(
-                            f"**{att_name}** has already checked in for **{att_date_str}**!"
-                        )
-                    else:
-                        st.success(
-                            f"Attendance recorded for **{att_name}** from **{att_church}** at **{attendance_value}**!"
-                        )
-                except Exception:
-                    st.error(SAVE_ERROR)
+                st.success(f"Welcome, **{att_name}**! You're checked in.")
+        except Exception:
+            st.error(SAVE_ERROR)
 
 
 def attendance_wide(df):
@@ -711,6 +728,20 @@ if admin_password:
         with st.container(key="admin"):
             st.write("---")
             st.subheader("Admin Dashboard")
+
+            with st.form("announcement_form"):
+                try:
+                    current = read_announcement()
+                except Exception:
+                    current = ""
+                text = st.text_area("Announcement (leave empty to hide):", value=current, max_chars=500)
+                if st.form_submit_button("Post Announcement"):
+                    try:
+                        send_to_sheet({"action": "announce", "text": clean_text(text)})
+                        read_announcement.clear()
+                        st.success("Saved. Refresh the page to see it at the top.")
+                    except Exception:
+                        st.error(SAVE_ERROR)
 
             admin_tab1, admin_tab2, admin_tab3 = st.tabs(["Database Records", "Attendance Logs", "Summary"])
             with admin_tab1:
