@@ -660,7 +660,13 @@ if (!doc.getElementById("phone-format")) {
       });
       document.addEventListener("input", e => {
         if (!e.target.matches(box)) return;
-        const d = e.target.value.replace(/[^0-9]/g, "").slice(0, 11);
+        let d = e.target.value.replace(/[^0-9]/g, "");
+        // The number always starts with 09
+        if (d.startsWith("63") && d.length === 12) d = "0" + d.slice(2);
+        else if (d.startsWith("9")) d = "0" + d;
+        else if (d.startsWith("0") && d.length > 1 && d[1] !== "9") d = "09" + d.slice(1);
+        else if (d && !d.startsWith("0")) d = "09" + d;
+        d = d.slice(0, 11);
         const text = [d.slice(0, 4), d.slice(4, 7), d.slice(7)].filter(Boolean).join("-");
         if (text !== e.target.value) setValue.call(e.target, text);
       }, true);
