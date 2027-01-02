@@ -334,7 +334,7 @@ def show_registration():
                 placeholder="Select Church", key=f"church_{n}",
             )
 
-            profile_image = st.file_uploader("Upload Profile Picture:", key=f"photo_{n}", type=["jpg", "jpeg", "png"])
+            profile_image = st.file_uploader("Upload Profile Picture (max 5 MB):", key=f"photo_{n}", type=["jpg", "jpeg", "png"])
 
         with col2:
             parent_name = st.text_input(
