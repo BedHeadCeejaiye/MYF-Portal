@@ -192,6 +192,7 @@ st.markdown(
     f"""
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Lora:ital@1&display=swap");
 html {{ scroll-behavior: smooth; }}
 .block-container {{ max-width: 100%; padding: 3.5rem 0 0 0; }}
 .nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6%; background: {nav_bg}; border-bottom: 3px solid #8c4820; }}
@@ -279,6 +280,24 @@ html {{ scroll-behavior: smooth; }}
 [data-testid="stDownloadButton"] button:hover, .nav a:hover, .footer a:hover {{ opacity: .75; }}
 /* Soft glow of light behind the theme */
 .theme {{ background: radial-gradient(ellipse at center, rgba(255,226,140,.75), rgba(255,226,140,0) 70%); padding: 48px 16px; }}
+/* Serif verse */
+.intro .verse, .theme .note i {{ font-family: "Lora", Georgia, serif; font-style: italic; }}
+/* Small cross divider */
+.theme::before, .footer::before {{ content: ""; display: block; flex-basis: 100%; width: 100%; height: 36px; margin-bottom: 8px; background: linear-gradient(#8c4820, #8c4820) center / 4px 36px no-repeat, linear-gradient(#8c4820, #8c4820) center 10px / 22px 4px no-repeat; }}
+.footer::before {{ background: linear-gradient(#efe2cc, #efe2cc) center / 4px 36px no-repeat, linear-gradient(#efe2cc, #efe2cc) center 10px / 22px 4px no-repeat; margin-bottom: 20px; }}
+/* Rounded section edges */
+.intro {{ border-radius: 0 0 40px 40px; }}
+.footer {{ border-radius: 40px 40px 0 0; }}
+/* Gallery photos zoom a little */
+.st-key-gallery [data-testid="stImage"] {{ overflow: hidden; border-radius: 16px; }}
+.st-key-gallery img {{ transition: transform .3s; }}
+.st-key-gallery img:hover {{ transform: scale(1.07); }}
+/* Large pill tabs */
+.stApp [role="tablist"] {{ gap: 12px; border: none; box-shadow: none; }}
+.stApp [role="tab"] {{ flex: 1; justify-content: center; height: auto; padding: 12px 16px; border: 2px solid #8c4820; border-radius: 999px; }}
+.stApp [role="tab"][aria-selected="true"] {{ background: #8c4820; }}
+.stApp [role="tab"][aria-selected="true"] p {{ color: #ffffff !important; }}
+.stApp [data-baseweb="tab-highlight"], .stApp [data-baseweb="tab-border"], .stApp .react-aria-SelectionIndicator {{ display: none; }}
 </style>
 <div class="hero" id="home">
 <div class="nav">
