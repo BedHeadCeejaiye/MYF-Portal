@@ -172,7 +172,8 @@ if theme_picture.exists():
     theme_data = base64.b64encode(theme_picture.read_bytes()).decode()
     theme_html = (
         '<div class="theme" id="theme">'
-        f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL"></div>'
+        f'<img src="data:image/jpeg;base64,{theme_data}" alt="Our 2027 theme: Jesus IRL">'
+        '<div class="note"><p>Our theme for 2027</p><h2>JESUS IRL</h2><p>Living the Kingdom Way</p></div></div>'
     )
 
 # The banner fills the first screen, darkened so the white words stay readable
@@ -260,6 +261,16 @@ html {{ scroll-behavior: smooth; }}
 .st-key-gallery img {{ width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; }}
 .theme {{ padding: 32px 16px 0; }}
 .theme img {{ max-width: 320px; }}
+/* Photo fades into the brown section */
+.hero {{ position: relative; }}
+.hero::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px; background: linear-gradient(rgba(74,44,26,0), #4a2c1a); }}
+.intro {{ margin-top: -1rem; }}
+/* Poster and note side by side, stacked on phones */
+.theme {{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 32px; }}
+.theme img {{ width: min(320px, 100%); }}
+.theme .note {{ max-width: 320px; font-size: 20px; color: {text_color}; }}
+.theme .note h2 {{ font-size: 44px; margin: 0; padding: 0; }}
+.footer .logo {{ display: block; width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #ffffff; }}
 </style>
 <div class="hero" id="home">
 <div class="nav">
@@ -764,6 +775,6 @@ if admin_password:
         st.sidebar.error("Wrong Password")
 
 st.markdown(
-    '<div class="footer"><b>Taytay Methodist Church</b><br>See you at fellowship!</div>',
+    f'<div class="footer">{logo_html}<b>Taytay Methodist Church</b><br>See you at fellowship!</div>',
     unsafe_allow_html=True,
 )
